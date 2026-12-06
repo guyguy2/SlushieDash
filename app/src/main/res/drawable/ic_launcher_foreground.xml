@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Straw -->
+    <path
+        android:fillColor="#FACC15"
+        android:pathData="M56,22 L62,22 L59,42 L53,42 Z" />
+    <!-- Dome lid -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M34,44 C34,32 42,27 54,27 C66,27 74,32 74,44 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M48,29 A10,8 0 0,1 66,34 L62,36 A7,5 0 0,0 48,32 Z" />
+    <!-- Cup body outer rim -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M31,43 L77,43 L75,47 L33,47 Z" />
+    <!-- Cup tapered body -->
+    <path
+        android:fillColor="#18223D"
+        android:pathData="M35,47 L73,47 L67,82 C66.5,84 65,85 63,85 L45,85 C43,85 41.5,84 41,82 Z" />
+    <!-- Bottom swirl layer (Crimson Berry) -->
+    <path
+        android:fillColor="#D91E36"
+        android:pathData="M39,65 L69,65 L66,81 C65.7,82.5 64.5,83 63,83 L45,83 C43.5,83 42.3,82.5 42,81 Z" />
+    <!-- Top swirl layer (Glacier Blue) -->
+    <path
+        android:fillColor="#0EA5E9"
+        android:pathData="M37,50 L71,50 L69,65 L39,65 Z" />
+    <!-- Cup highlight -->
+    <path
+        android:fillColor="#BAE6FD"
+        android:pathData="M41,51 L45,51 L47,80 L44,80 Z" />
+    <!-- Gold target fill band -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M37.5,52 L70.5,52 L70.1,54.5 L37.9,54.5 Z" />
+</vector>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Deep night circle inside 2/3 safe zone -->
+    <path
+        android:fillColor="#11182C"
+        android:pathData="M54,22 A32,32 0 1,0 54,86 A32,32 0 1,0 54,22 Z" />
+    <!-- Cyan border ring -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M54,24 A30,30 0 1,0 54,84 A30,30 0 1,0 54,24 Z M54,26.5 A27.5,27.5 0 1,1 54,81.5 A27.5,27.5 0 1,1 54,26.5 Z" />
+    <!-- Straw -->
+    <path
+        android:fillColor="#FACC15"
+        android:pathData="M56,28 L61,28 L58.5,44 L53.5,44 Z" />
+    <!-- Dome lid -->
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M39,45 C39,36 45,32 54,32 C63,32 69,36 69,45 Z" />
+    <!-- Rim -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M36,44 L72,44 L70.5,47 L37.5,47 Z" />
+    <!-- Slush layers inside cup -->
+    <path
+        android:fillColor="#D91E36"
+        android:pathData="M41.5,61 L66.5,61 L64,75 C63.7,76 62.8,76.5 61.5,76.5 L46.5,76.5 C45.2,76.5 44.3,76 44,75 Z" />
+    <path
+        android:fillColor="#0EA5E9"
+        android:pathData="M39.5,47 L68.5,47 L66.5,61 L41.5,61 Z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M40,50 L68,50 L67.7,52 L40.3,52 Z" />
+</vector>
