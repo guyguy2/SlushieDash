@@ -1,0 +1,6 @@
+Initial release of Slushie Dash (1.0.0):
+- 5-station simultaneous multi-touch pouring with tunable drip inertia
+- 3 game modes: 50-Cup Rush (with offline ticket jackpot), 12-Shift Campaign across 4 venues, and Endless Freeze
+- Double-Layer Swirl cups, VIP Golden Cups, and Frosty the Husky Pup mascot
+- Offline 9-item Prize Counter, Colorblind Flavor Emblems, and Reduced Motion support
+- 100% offline and ad-free with zero internet permission

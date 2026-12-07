@@ -1,0 +1,20 @@
+Slushie Dash is a fast-paced 16-bit frozen-beverage counter arcade game built for crisp two-handed mobile play. Pull five color-coded dispenser levers at once, judge the slush drip inertia, and release right on the glowing fill line before the clock runs out.
+
+FIVE-STATION MULTI-TOUCH POURING
+- Simultaneous Levers: Track up to five stations at once across Cherry, Blue Razz, Lime, Orange, and Mango dispensers with bottom-anchored pull handles and zero thumb occlusion.
+- Precision Drip Inertia: Release early enough for the final stream to settle inside the target band, or trigger a spill lockout and mop the counter while Frosty the Husky Pup reacts.
+- Swirl & VIP Orders: Transfer Double-Layer Swirl cups between stations and serve VIP Golden Cups for 3x points and bonus seconds.
+
+THREE ARCADE MODES
+- 50-Cup Rush: Beat the clock across Casual, Arcade, and Pro difficulty presets while chasing a progressive 250-500 offline ticket jackpot.
+- Shift Campaign: Master 12 handcrafted shifts across 4 themed venues, from the Boardwalk Slush Stand to the Glacier Championship Arena.
+- Endless Freeze: Start with 30 seconds and earn time extensions on every crisp serve as pouring speed ramps up every 15 cups.
+
+PRIZE COUNTER & ACCESSIBILITY
+- Offline Prize Counter: Spend earned arcade tickets on 9 cosmetic unlocks including Cup Styles, Counter Trims, and Frosty Pup Hats.
+- Built for Comfort: Toggle Colorblind Flavor Emblems, Reduced Motion, music, SFX, and haptics, or play with hardware keyboard keys.
+
+100% OFFLINE & AD-FREE
+Zero ads, zero accounts, zero tracking, and zero internet permission required. Your shift progress, high scores, and prize unlocks stay privately on your device.
+
+Source code & feedback: https://github.com/guyguy2/SlushieDash
