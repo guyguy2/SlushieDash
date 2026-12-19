@@ -1,5 +1,7 @@
 Slushie Dash is a fast-paced 16-bit frozen-beverage counter arcade game built for crisp two-handed mobile play. Pull five color-coded dispenser levers at once, judge the slush drip inertia, and release right on the glowing fill line before the clock runs out.
 
+100% offline-first and ad-free - no ads, no accounts, and no internet required.
+
 FIVE-STATION MULTI-TOUCH POURING
 - Simultaneous Levers: Track up to five stations at once across Cherry, Blue Razz, Lime, Orange, and Mango dispensers with bottom-anchored pull handles and zero thumb occlusion.
 - Precision Drip Inertia: Release early enough for the final stream to settle inside the target band, or trigger a spill lockout and mop the counter while Frosty the Husky Pup reacts.
