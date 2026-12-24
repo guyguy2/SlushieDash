@@ -766,6 +766,7 @@ class SlushHudAndModals(
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawRoundedRectFilled(shapes, 480f - 150f, 252f, 300f, 28f, 14f, SlushUiPalette.SURFACE_ELEVATED)
         GameUiPrimitives.drawButtonFilled(shapes, btnAboutPrivacy, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, btnAboutRate, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, btnAboutBack, SlushUiPalette.ACCENT_PRIMARY, null, 12f)
@@ -780,8 +781,13 @@ class SlushHudAndModals(
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "SLUSHIE DASH", 480f, 334f, 0.54f, SlushUiPalette.ACCENT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "Version ${buildInfo.versionName} (${buildInfo.versionCode})", 480f, 298f, 0.36f, SlushUiPalette.TEXT_PRIMARY)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "Offline-first - No data collected", 480f, 266f, 0.34f, SlushUiPalette.ACCENT_SUCCESS)
-        GameUiPrimitives.drawCenteredText(batch, font, layout, "MIT License - HappyPuppyApps (guyguy2)", 480f, 236f, 0.30f, SlushUiPalette.TEXT_SECONDARY)
+        val trustText = "Offline - Ad-free - No data collected"
+        val baseTrustScale = 0.34f
+        font.data.setScale(baseTrustScale)
+        layout.setText(font, trustText)
+        val trustScale = if (layout.width > 276f && layout.width > 0f) baseTrustScale * (276f / layout.width) else baseTrustScale
+        GameUiPrimitives.drawCenteredText(batch, font, layout, trustText, 480f, 266f, trustScale, SlushUiPalette.ACCENT_SUCCESS)
+        GameUiPrimitives.drawCenteredText(batch, font, layout, "MIT License - Happy Puppy Apps (guyguy2)", 480f, 236f, 0.30f, SlushUiPalette.TEXT_SECONDARY)
 
         GameUiPrimitives.drawCenteredText(batch, font, layout, "PRIVACY POLICY", btnAboutPrivacy.x + btnAboutPrivacy.w * 0.5f, btnAboutPrivacy.y + 24f, 0.34f, SlushUiPalette.TEXT_PRIMARY)
         GameUiPrimitives.drawCenteredText(batch, font, layout, "RATE ON PLAY", btnAboutRate.x + btnAboutRate.w * 0.5f, btnAboutRate.y + 24f, 0.34f, SlushUiPalette.TEXT_PRIMARY)
