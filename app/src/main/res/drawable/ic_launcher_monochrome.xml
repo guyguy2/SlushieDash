@@ -4,16 +4,20 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Angled straw -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M55,44 L59,31 L67,29" />
+    <!-- Dome lid separated cleanly from cup -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M56,22 L62,22 L59,42 L53,42 Z" />
+        android:pathData="M41,47 C41,38 47,35 54,35 C61,35 67,38 67,47 Z" />
+    <!-- Cup rim + tapered cup body -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M34,44 C34,32 42,27 54,27 C66,27 74,32 74,44 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M31,43 L77,43 L75,47 L33,47 Z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M35,47 L73,47 L67,82 C66.5,84 65,85 63,85 L45,85 C43,85 41.5,84 41,82 Z" />
+        android:pathData="M40,51 H68 L64,75 C63.6,76.8 62,78 60,78 H48 C46,78 44.4,76.8 44,75 Z" />
 </vector>
