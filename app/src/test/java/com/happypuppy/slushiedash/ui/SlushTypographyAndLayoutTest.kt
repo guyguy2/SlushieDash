@@ -75,6 +75,12 @@ class SlushTypographyAndLayoutTest {
         return HitRect(rightX - w, centerY - h * 0.5f, w, h)
     }
 
+    private fun centeredIconAndTextBox(text: String, centerX: Float, centerY: Float, scale: Float): HitRect {
+        val w = SlushTypography.BUTTON_ICON_W + SlushTypography.BUTTON_ICON_GAP + textWidth(text, scale)
+        val h = inkHeight(scale)
+        return HitRect(centerX - w * 0.5f, centerY - h * 0.5f, w, h)
+    }
+
     private fun overlaps(a: HitRect, b: HitRect): Boolean =
         a.x < b.right && a.right > b.x && a.y < b.top && a.top > b.y
 
@@ -198,8 +204,8 @@ class SlushTypographyAndLayoutTest {
             l.btnSwirlArcade to "SWIRL IN RUSH: OFF",
         )
         for ((btn, text) in toggles) {
-            val box = centeredBox(text, btn.centerX, btn.centerY, SlushTypography.TOGGLE_LABEL)
-            assertTrue("'$text' $box must fit button $btn with padding", inside(box, btn, padX = 12f, padY = 6f))
+            val box = centeredIconAndTextBox(text, btn.centerX, btn.centerY, SlushTypography.TOGGLE_LABEL)
+            assertTrue("'$text' + icon $box must fit button $btn with padding", inside(box, btn, padX = 10f, padY = 6f))
         }
 
         val actions = listOf(
@@ -208,7 +214,11 @@ class SlushTypographyAndLayoutTest {
             Triple(l.btnClose, "DONE", SlushTypography.PRIMARY_CTA),
         )
         for ((btn, text, scale) in actions) {
-            val box = centeredBox(text, btn.centerX, btn.centerY, scale)
+            val box = if (btn === l.btnAbout) {
+                centeredIconAndTextBox(text, btn.centerX, btn.centerY, scale)
+            } else {
+                centeredBox(text, btn.centerX, btn.centerY, scale)
+            }
             assertTrue("'$text' $box must fit button $btn with padding", inside(box, btn, padX = 12f, padY = 6f))
         }
 
@@ -223,6 +233,7 @@ class SlushTypographyAndLayoutTest {
 
         val elements = listOf(
             "title" to title,
+            "btnCloseTop" to l.btnCloseTop,
             "audioHdr" to audioHdr,
             "a11yHdr" to a11yHdr,
             "dataHdr" to dataHdr,
@@ -264,14 +275,15 @@ class SlushTypographyAndLayoutTest {
             Triple(a.btnBack, "BACK", SlushTypography.PRIMARY_CTA),
         )
         for ((btn, text, scale) in buttons) {
-            val box = centeredBox(text, btn.centerX, btn.centerY, scale)
-            assertTrue("'$text' $box must fit button $btn", inside(box, btn, padX = 12f, padY = 6f))
+            val box = centeredIconAndTextBox(text, btn.centerX, btn.centerY, scale)
+            assertTrue("'$text' + icon $box must fit button $btn", inside(box, btn, padX = 12f, padY = 6f))
         }
 
         assertNoOverlaps(
             "About",
             listOf(
                 "logo" to logo,
+                "btnCloseTop" to a.btnCloseTop,
                 "appName" to appName,
                 "version" to version,
                 "trustPill" to a.trustPill,
@@ -304,14 +316,6 @@ class SlushTypographyAndLayoutTest {
 
         val prizeText = leftBox("PRIZES (9999)", t.btnPrize.x + t.PRIZE_TEXT_OFFSET_X, t.btnPrize.centerY, SlushTypography.BUTTON_LABEL)
         assertTrue("PRIZES label fits button", inside(prizeText, t.btnPrize, padX = 8f, padY = 6f))
-        assertTrue(
-            "SETTINGS label fits button",
-            inside(centeredBox("SETTINGS", t.btnSettings.centerX, t.btnSettings.centerY, SlushTypography.BUTTON_LABEL), t.btnSettings, padX = 8f, padY = 6f),
-        )
-        assertTrue(
-            "ABOUT label fits button",
-            inside(centeredBox("ABOUT", t.btnAbout.centerX, t.btnAbout.centerY, SlushTypography.BUTTON_LABEL), t.btnAbout, padX = 8f, padY = 6f),
-        )
 
         // Card 1: Rush
         val rushCx = t.rushCard.centerX
@@ -387,7 +391,7 @@ class SlushTypographyAndLayoutTest {
     fun shiftSelectFitsAll12ShiftsWithoutOverlap() {
         val sh = SlushUiLayout.ShiftSelect
         val title = leftBox("SHIFT CAMPAIGN (12 SHIFTS)", sh.TITLE_X, sh.TITLE_Y, SlushTypography.MODAL_TITLE)
-        val backText = centeredBox("BACK", sh.btnBack.centerX, sh.btnBack.centerY, SlushTypography.BUTTON_LABEL)
+        val backText = centeredIconAndTextBox("BACK", sh.btnBack.centerX, sh.btnBack.centerY, SlushTypography.BUTTON_LABEL)
         assertTrue("Shift title fits card", inside(title, sh.card, padX = 12f, padY = 8f))
         assertTrue("Shift BACK fits button", inside(backText, sh.btnBack, padX = 10f, padY = 6f))
         assertNoOverlaps("ShiftSelect header", listOf("title" to title, "btnBack" to sh.btnBack, "row0" to sh.shiftCards[0]))
@@ -417,7 +421,7 @@ class SlushTypographyAndLayoutTest {
         val title = leftBox("OFFLINE PRIZE COUNTER", pr.TITLE_X, pr.TITLE_Y, SlushTypography.MODAL_TITLE)
         val ticketIcon = HitRect(pr.TICKET_ICON_X, pr.TICKET_ICON_Y, pr.TICKET_ICON_SIZE, pr.TICKET_ICON_SIZE)
         val tickets = leftBox("TICKETS: 9999", pr.TICKET_TEXT_X, pr.TITLE_Y, SlushTypography.CARD_HIGHLIGHT)
-        val backText = centeredBox("BACK", pr.btnBack.centerX, pr.btnBack.centerY, SlushTypography.BUTTON_LABEL)
+        val backText = centeredIconAndTextBox("BACK", pr.btnBack.centerX, pr.btnBack.centerY, SlushTypography.BUTTON_LABEL)
         assertTrue("Prize title fits card", inside(title, pr.card, padX = 12f, padY = 8f))
         assertTrue("Prize BACK fits button", inside(backText, pr.btnBack, padX = 10f, padY = 6f))
 
@@ -457,7 +461,12 @@ class SlushTypographyAndLayoutTest {
             Triple(p.btnSettings, "SETTINGS", SlushTypography.BUTTON_LABEL),
             Triple(p.btnMenu, "MAIN MENU", SlushTypography.BUTTON_LABEL),
         )) {
-            assertTrue("Pause '$label' fits button", inside(centeredBox(label, btn.centerX, btn.centerY, scale), btn, padX = 12f, padY = 6f))
+            val box = if (btn === p.btnResume) {
+                centeredBox(label, btn.centerX, btn.centerY, scale)
+            } else {
+                centeredIconAndTextBox(label, btn.centerX, btn.centerY, scale)
+            }
+            assertTrue("Pause '$label' fits button", inside(box, btn, padX = 12f, padY = 6f))
         }
 
         // Results
@@ -486,7 +495,12 @@ class SlushTypographyAndLayoutTest {
             Triple(r.btnPrize, "PRIZE COUNTER", SlushTypography.BUTTON_LABEL),
             Triple(r.btnMenu, "MAIN MENU", SlushTypography.BUTTON_LABEL),
         )) {
-            assertTrue("Results '$label' fits button", inside(centeredBox(label, btn.centerX, btn.centerY, scale), btn, padX = 12f, padY = 6f))
+            val box = if (btn === r.btnPrimary) {
+                centeredBox(label, btn.centerX, btn.centerY, scale)
+            } else {
+                centeredIconAndTextBox(label, btn.centerX, btn.centerY, scale)
+            }
+            assertTrue("Results '$label' fits button", inside(box, btn, padX = 12f, padY = 6f))
         }
 
         // Confirm Reset
@@ -554,8 +568,6 @@ class SlushTypographyAndLayoutTest {
             }
             val comboText = centeredBox("x4 (99)", comboChip.centerX, cy, SlushTypography.HUD_TAG)
             assertTrue("$tag combo fits chip", inside(comboText, comboChip, padX = 8f, padY = 4f))
-            val pauseText = centeredBox("PAUSE", pauseBtn.centerX, pauseBtn.centerY, SlushTypography.HUD_PAUSE)
-            assertTrue("$tag PAUSE fits button", inside(pauseText, pauseBtn, padX = 8f, padY = 6f))
 
             val hudItems = listOf(
                 "modePill" to modePill,

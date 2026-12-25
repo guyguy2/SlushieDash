@@ -136,7 +136,7 @@ class SlushHudAndModals(
             ModalOverlay.ABOUT -> {
                 if (SlushUiLayout.About.btnPrivacy.contains(wx, wy)) return HudAction.OpenPrivacyPolicy
                 if (SlushUiLayout.About.btnRate.contains(wx, wy)) return HudAction.OpenRateApp
-                if (SlushUiLayout.About.btnBack.contains(wx, wy)) return HudAction.CloseOverlay
+                if (SlushUiLayout.About.btnBack.contains(wx, wy) || SlushUiLayout.About.btnCloseTop.contains(wx, wy)) return HudAction.CloseOverlay
                 return null
             }
             ModalOverlay.SETTINGS -> {
@@ -149,7 +149,7 @@ class SlushHudAndModals(
                 if (s.btnSwirlArcade.contains(wx, wy)) return HudAction.ToggleSwirlInArcade
                 if (s.btnReset.contains(wx, wy)) return HudAction.PromptResetProgress
                 if (s.btnAbout.contains(wx, wy)) return HudAction.OpenAbout
-                if (s.btnClose.contains(wx, wy)) return HudAction.CloseOverlay
+                if (s.btnClose.contains(wx, wy) || s.btnCloseTop.contains(wx, wy)) return HudAction.CloseOverlay
                 return null
             }
             ModalOverlay.NONE -> {}
@@ -317,8 +317,9 @@ class SlushHudAndModals(
             comboColor,
         )
 
-        // Pause button (>= 48 u target)
+        // Pause button (Tier 1 icon-only >= 48 u target)
         GameUiPrimitives.drawButtonFilled(shapes, btnPause, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.ACCENT_PRIMARY, 10f)
+        SlushUiIcons.drawPauseIcon(shapes, btnPause.centerX, btnPause.centerY, SlushUiPalette.TEXT_PRIMARY, scale = 1.0f)
         shapes.end()
 
         val font = sprites.arcadeFont
@@ -383,11 +384,6 @@ class SlushHudAndModals(
             batch, font, layout, badgeStr,
             rightX - hudL.TICKET_TEXT_RIGHT_OFFSET, cy, SlushTypography.HUD_TAG, SlushUiPalette.ACCENT_WARN,
         )
-
-        GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "PAUSE",
-            btnPause.centerX, btnPause.centerY, SlushTypography.HUD_PAUSE, SlushUiPalette.TEXT_PRIMARY,
-        )
         batch.end()
     }
 
@@ -417,6 +413,18 @@ class SlushHudAndModals(
         batch.end()
     }
 
+    private fun measureButtonWithIconStartX(
+        rect: HitRect,
+        font: BitmapFont,
+        label: String,
+        scale: Float,
+    ): Float {
+        font.data.setScale(scale)
+        layout.setText(font, label)
+        val totalW = SlushTypography.BUTTON_ICON_W + SlushTypography.BUTTON_ICON_GAP + layout.width
+        return rect.centerX - totalW * 0.5f
+    }
+
     private fun drawTitleScreen(
         batch: SpriteBatch,
         shapes: ShapeRenderer,
@@ -441,6 +449,14 @@ class SlushHudAndModals(
         GameUiPrimitives.drawButtonFilled(shapes, t.btnPrize, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.ACCENT_WARN, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, t.btnSettings, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, t.btnAbout, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 10f)
+        SlushUiIcons.drawSettingsGearIcon(
+            shapes, t.btnSettings.centerX, t.btnSettings.centerY,
+            SlushUiPalette.TEXT_PRIMARY, SlushUiPalette.SURFACE_ELEVATED, scale = 1.0f,
+        )
+        SlushUiIcons.drawInfoIcon(
+            shapes, t.btnAbout.centerX, t.btnAbout.centerY,
+            SlushUiPalette.TEXT_PRIMARY, SlushUiPalette.SURFACE_ELEVATED, scale = 1.0f,
+        )
 
         // Mode Card 1: 50-CUP RUSH
         GameUiPrimitives.drawRoundedRectFilled(
@@ -502,14 +518,6 @@ class SlushHudAndModals(
         GameUiPrimitives.drawLeftText(
             batch, font, layout, "PRIZES (${engine.progress.tickets})",
             t.btnPrize.x + t.PRIZE_TEXT_OFFSET_X, t.btnPrize.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.ACCENT_WARN,
-        )
-        GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "SETTINGS",
-            t.btnSettings.centerX, t.btnSettings.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
-        )
-        GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "ABOUT",
-            t.btnAbout.centerX, t.btnAbout.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
 
         // Card 1: 50-Cup Rush
@@ -630,6 +638,11 @@ class SlushHudAndModals(
             GameUiPrimitives.drawButtonFilled(shapes, sh.shiftCards[i], SlushUiPalette.SURFACE_ELEVATED, border, 10f)
         }
         GameUiPrimitives.drawButtonFilled(shapes, sh.btnBack, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.ACCENT_PRIMARY, 10f)
+        val backStartX = measureButtonWithIconStartX(sh.btnBack, sprites.arcadeFont, "BACK", SlushTypography.BUTTON_LABEL)
+        SlushUiIcons.drawBackArrowIcon(
+            shapes, backStartX + SlushTypography.BUTTON_ICON_W * 0.5f, sh.btnBack.centerY,
+            SlushUiPalette.TEXT_PRIMARY, scale = 0.90f,
+        )
         shapes.end()
 
         val font = sprites.arcadeFont
@@ -638,9 +651,10 @@ class SlushHudAndModals(
             batch, font, layout, "SHIFT CAMPAIGN (12 SHIFTS)",
             sh.TITLE_X, sh.TITLE_Y, SlushTypography.MODAL_TITLE, SlushUiPalette.TEXT_PRIMARY,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "BACK",
-            sh.btnBack.centerX, sh.btnBack.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
+            backStartX + SlushTypography.BUTTON_ICON_W + SlushTypography.BUTTON_ICON_GAP,
+            sh.btnBack.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
 
         for (i in ModeAndShiftCatalog.SHIFTS.indices) {
@@ -699,6 +713,11 @@ class SlushHudAndModals(
             GameUiPrimitives.drawButtonFilled(shapes, pr.prizeCards[i], bg, border, 10f)
         }
         GameUiPrimitives.drawButtonFilled(shapes, pr.btnBack, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.ACCENT_PRIMARY, 10f)
+        val backStartX = measureButtonWithIconStartX(pr.btnBack, sprites.arcadeFont, "BACK", SlushTypography.BUTTON_LABEL)
+        SlushUiIcons.drawBackArrowIcon(
+            shapes, backStartX + SlushTypography.BUTTON_ICON_W * 0.5f, pr.btnBack.centerY,
+            SlushUiPalette.TEXT_PRIMARY, scale = 0.90f,
+        )
         shapes.end()
 
         val font = sprites.arcadeFont
@@ -712,9 +731,10 @@ class SlushHudAndModals(
             batch, font, layout, "TICKETS: ${p.tickets}",
             pr.TICKET_TEXT_X, pr.TITLE_Y, SlushTypography.CARD_HIGHLIGHT, SlushUiPalette.ACCENT_WARN,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "BACK",
-            pr.btnBack.centerX, pr.btnBack.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
+            backStartX + SlushTypography.BUTTON_ICON_W + SlushTypography.BUTTON_ICON_GAP,
+            pr.btnBack.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
 
         val colTitles = arrayOf(PrizeSlot.CUP_STYLE.label, PrizeSlot.COUNTER_TRIM.label, PrizeSlot.FROSTY_HAT.label)
@@ -767,6 +787,12 @@ class SlushHudAndModals(
         worldH: Float,
     ) {
         val p = SlushUiLayout.Pause
+        val font = sprites.arcadeFont
+        val iconAndGap = SlushTypography.BUTTON_ICON_W + SlushTypography.BUTTON_ICON_GAP
+        val restartStartX = measureButtonWithIconStartX(p.btnRestart, font, "RESTART RUN", SlushTypography.BUTTON_LABEL)
+        val settingsStartX = measureButtonWithIconStartX(p.btnSettings, font, "SETTINGS", SlushTypography.BUTTON_LABEL)
+        val menuStartX = measureButtonWithIconStartX(p.btnMenu, font, "MAIN MENU", SlushTypography.BUTTON_LABEL)
+
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, p.card, SlushUiPalette.ACCENT_PRIMARY)
 
         GameUiPrimitives.enableAlphaBlend()
@@ -775,9 +801,21 @@ class SlushHudAndModals(
         GameUiPrimitives.drawButtonFilled(shapes, p.btnRestart, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, p.btnSettings, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, p.btnMenu, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 12f)
+
+        SlushUiIcons.drawRestartIcon(
+            shapes, restartStartX + SlushTypography.BUTTON_ICON_W * 0.5f, p.btnRestart.centerY,
+            SlushUiPalette.ACCENT_WARN, scale = 0.94f,
+        )
+        SlushUiIcons.drawSettingsGearIcon(
+            shapes, settingsStartX + SlushTypography.BUTTON_ICON_W * 0.5f, p.btnSettings.centerY,
+            SlushUiPalette.TEXT_PRIMARY, SlushUiPalette.SURFACE_ELEVATED, scale = 0.90f,
+        )
+        SlushUiIcons.drawHomeIcon(
+            shapes, menuStartX + SlushTypography.BUTTON_ICON_W * 0.5f, p.btnMenu.centerY,
+            SlushUiPalette.TEXT_PRIMARY, SlushUiPalette.SURFACE_ELEVATED, scale = 0.92f,
+        )
         shapes.end()
 
-        val font = sprites.arcadeFont
         val cx = p.card.centerX
         batch.begin()
         GameUiPrimitives.drawCenteredText(
@@ -788,17 +826,17 @@ class SlushHudAndModals(
             batch, font, layout, "RESUME",
             p.btnResume.centerX, p.btnResume.centerY, SlushTypography.PRIMARY_CTA, SlushUiPalette.TEXT_ON_ACCENT,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "RESTART RUN",
-            p.btnRestart.centerX, p.btnRestart.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
+            restartStartX + iconAndGap, p.btnRestart.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "SETTINGS",
-            p.btnSettings.centerX, p.btnSettings.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
+            settingsStartX + iconAndGap, p.btnSettings.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "MAIN MENU",
-            p.btnMenu.centerX, p.btnMenu.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
+            menuStartX + iconAndGap, p.btnMenu.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -819,6 +857,10 @@ class SlushHudAndModals(
             else -> SlushUiPalette.ACCENT_PRIMARY
         }
         val r = SlushUiLayout.Results
+        val font = sprites.arcadeFont
+        val iconAndGap = SlushTypography.BUTTON_ICON_W + SlushTypography.BUTTON_ICON_GAP
+        val prizeStartX = measureButtonWithIconStartX(r.btnPrize, font, "PRIZE COUNTER", SlushTypography.BUTTON_LABEL)
+        val menuStartX = measureButtonWithIconStartX(r.btnMenu, font, "MAIN MENU", SlushTypography.BUTTON_LABEL)
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, r.card, accent)
 
         GameUiPrimitives.enableAlphaBlend()
@@ -826,9 +868,17 @@ class SlushHudAndModals(
         GameUiPrimitives.drawButtonFilled(shapes, r.btnPrimary, accent, null, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, r.btnPrize, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.ACCENT_WARN, 12f)
         GameUiPrimitives.drawButtonFilled(shapes, r.btnMenu, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 12f)
+
+        SlushUiIcons.drawStarIcon(
+            shapes, prizeStartX + SlushTypography.BUTTON_ICON_W * 0.5f, r.btnPrize.centerY,
+            SlushUiPalette.ACCENT_WARN, scale = 0.90f,
+        )
+        SlushUiIcons.drawHomeIcon(
+            shapes, menuStartX + SlushTypography.BUTTON_ICON_W * 0.5f, r.btnMenu.centerY,
+            SlushUiPalette.TEXT_PRIMARY, SlushUiPalette.SURFACE_ELEVATED, scale = 0.90f,
+        )
         shapes.end()
 
-        val font = sprites.arcadeFont
         val cx = r.card.centerX
         batch.begin()
         val headline = when (summary.outcomePhase) {
@@ -899,13 +949,13 @@ class SlushHudAndModals(
             batch, font, layout, primaryLabel,
             r.btnPrimary.centerX, r.btnPrimary.centerY, SlushTypography.PRIMARY_CTA, SlushUiPalette.TEXT_ON_ACCENT,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "PRIZE COUNTER",
-            r.btnPrize.centerX, r.btnPrize.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.ACCENT_WARN,
+            prizeStartX + iconAndGap, r.btnPrize.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.ACCENT_WARN,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "MAIN MENU",
-            r.btnMenu.centerX, r.btnMenu.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
+            menuStartX + iconAndGap, r.btnMenu.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
         batch.end()
     }
@@ -921,11 +971,34 @@ class SlushHudAndModals(
     ) {
         val s = engine.progress.settings
         val l = SlushUiLayout.Settings
+        val font = sprites.arcadeFont
+        val iconAndGap = SlushTypography.BUTTON_ICON_W + SlushTypography.BUTTON_ICON_GAP
+
+        val musicLabel = "MUSIC: ${if (s.musicEnabled) "ON" else "OFF"}"
+        val sfxLabel = "SFX: ${if (s.soundEnabled) "ON" else "OFF"}"
+        val hapticsLabel = "HAPTICS: ${if (s.hapticsEnabled) "ON" else "OFF"}"
+        val cbLabel = "COLORBLIND: ${if (s.colorblindEmblems) "ON" else "OFF"}"
+        val rmLabel = "REDUCED MOTION: ${if (s.reducedMotion) "ON" else "OFF"}"
+        val swirlLabel = "SWIRL IN RUSH: ${if (s.swirlInArcade) "ON" else "OFF"}"
+
+        val musicStartX = measureButtonWithIconStartX(l.btnMusic, font, musicLabel, SlushTypography.TOGGLE_LABEL)
+        val sfxStartX = measureButtonWithIconStartX(l.btnSound, font, sfxLabel, SlushTypography.TOGGLE_LABEL)
+        val hapticsStartX = measureButtonWithIconStartX(l.btnHaptics, font, hapticsLabel, SlushTypography.TOGGLE_LABEL)
+        val cbStartX = measureButtonWithIconStartX(l.btnColorblind, font, cbLabel, SlushTypography.TOGGLE_LABEL)
+        val rmStartX = measureButtonWithIconStartX(l.btnReducedMotion, font, rmLabel, SlushTypography.TOGGLE_LABEL)
+        val swirlStartX = measureButtonWithIconStartX(l.btnSwirlArcade, font, swirlLabel, SlushTypography.TOGGLE_LABEL)
+        val aboutStartX = measureButtonWithIconStartX(l.btnAbout, font, "ABOUT SLUSHIE DASH", SlushTypography.BUTTON_LABEL)
+
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, l.card, SlushUiPalette.ACCENT_PRIMARY)
 
         fun toggleBg(on: Boolean): Color = if (on) SlushUiPalette.ACCENT_PRIMARY else SlushUiPalette.SURFACE_ELEVATED
+        fun toggleFg(on: Boolean): Color = if (on) SlushUiPalette.TEXT_ON_ACCENT else SlushUiPalette.TEXT_PRIMARY
+
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, l.btnCloseTop, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 10f)
+        SlushUiIcons.drawCloseIcon(shapes, l.btnCloseTop.centerX, l.btnCloseTop.centerY, SlushUiPalette.TEXT_PRIMARY, scale = 1.0f)
+
         GameUiPrimitives.drawButtonFilled(shapes, l.btnMusic, toggleBg(s.musicEnabled), SlushUiPalette.BORDER_SUBTLE, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, l.btnSound, toggleBg(s.soundEnabled), SlushUiPalette.BORDER_SUBTLE, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, l.btnHaptics, toggleBg(s.hapticsEnabled), SlushUiPalette.BORDER_SUBTLE, 10f)
@@ -935,9 +1008,17 @@ class SlushHudAndModals(
         GameUiPrimitives.drawButtonFilled(shapes, l.btnReset, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.ACCENT_DANGER, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, l.btnAbout, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, l.btnClose, SlushUiPalette.ACCENT_PRIMARY, null, 12f)
+
+        val halfIcon = SlushTypography.BUTTON_ICON_W * 0.5f
+        SlushUiIcons.drawMusicNoteIcon(shapes, musicStartX + halfIcon, l.btnMusic.centerY, toggleFg(s.musicEnabled), muted = !s.musicEnabled, scale = 0.92f)
+        SlushUiIcons.drawSpeakerIcon(shapes, sfxStartX + halfIcon, l.btnSound.centerY, toggleFg(s.soundEnabled), muted = !s.soundEnabled, scale = 0.92f)
+        SlushUiIcons.drawHapticsIcon(shapes, hapticsStartX + halfIcon, l.btnHaptics.centerY, toggleFg(s.hapticsEnabled), toggleBg(s.hapticsEnabled), muted = !s.hapticsEnabled, scale = 0.92f)
+        SlushUiIcons.drawEyeIcon(shapes, cbStartX + halfIcon, l.btnColorblind.centerY, toggleFg(s.colorblindEmblems), toggleBg(s.colorblindEmblems), active = s.colorblindEmblems, scale = 0.92f)
+        SlushUiIcons.drawMotionIcon(shapes, rmStartX + halfIcon, l.btnReducedMotion.centerY, toggleFg(s.reducedMotion), reduced = s.reducedMotion, scale = 0.92f)
+        SlushUiIcons.drawSwirlIcon(shapes, swirlStartX + halfIcon, l.btnSwirlArcade.centerY, toggleFg(s.swirlInArcade), toggleBg(s.swirlInArcade), active = s.swirlInArcade, scale = 0.92f)
+        SlushUiIcons.drawInfoIcon(shapes, aboutStartX + halfIcon, l.btnAbout.centerY, SlushUiPalette.ACCENT_PRIMARY, SlushUiPalette.SURFACE_ELEVATED, scale = 0.94f)
         shapes.end()
 
-        val font = sprites.arcadeFont
         batch.begin()
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "SETTINGS",
@@ -948,17 +1029,17 @@ class SlushHudAndModals(
             batch, font, layout, "AUDIO & FEEDBACK",
             l.HEADER_X, l.AUDIO_HEADER_Y, SlushTypography.SECTION_HEADER, SlushUiPalette.ACCENT_PRIMARY,
         )
-        drawToggleLabel(batch, font, l.btnMusic, "MUSIC", s.musicEnabled)
-        drawToggleLabel(batch, font, l.btnSound, "SFX", s.soundEnabled)
-        drawToggleLabel(batch, font, l.btnHaptics, "HAPTICS", s.hapticsEnabled)
+        GameUiPrimitives.drawLeftText(batch, font, layout, musicLabel, musicStartX + iconAndGap, l.btnMusic.centerY, SlushTypography.TOGGLE_LABEL, toggleFg(s.musicEnabled))
+        GameUiPrimitives.drawLeftText(batch, font, layout, sfxLabel, sfxStartX + iconAndGap, l.btnSound.centerY, SlushTypography.TOGGLE_LABEL, toggleFg(s.soundEnabled))
+        GameUiPrimitives.drawLeftText(batch, font, layout, hapticsLabel, hapticsStartX + iconAndGap, l.btnHaptics.centerY, SlushTypography.TOGGLE_LABEL, toggleFg(s.hapticsEnabled))
 
         GameUiPrimitives.drawLeftText(
             batch, font, layout, "ACCESSIBILITY & GAMEPLAY",
             l.HEADER_X, l.A11Y_HEADER_Y, SlushTypography.SECTION_HEADER, SlushUiPalette.ACCENT_PRIMARY,
         )
-        drawToggleLabel(batch, font, l.btnColorblind, "COLORBLIND", s.colorblindEmblems)
-        drawToggleLabel(batch, font, l.btnReducedMotion, "REDUCED MOTION", s.reducedMotion)
-        drawToggleLabel(batch, font, l.btnSwirlArcade, "SWIRL IN RUSH", s.swirlInArcade)
+        GameUiPrimitives.drawLeftText(batch, font, layout, cbLabel, cbStartX + iconAndGap, l.btnColorblind.centerY, SlushTypography.TOGGLE_LABEL, toggleFg(s.colorblindEmblems))
+        GameUiPrimitives.drawLeftText(batch, font, layout, rmLabel, rmStartX + iconAndGap, l.btnReducedMotion.centerY, SlushTypography.TOGGLE_LABEL, toggleFg(s.reducedMotion))
+        GameUiPrimitives.drawLeftText(batch, font, layout, swirlLabel, swirlStartX + iconAndGap, l.btnSwirlArcade.centerY, SlushTypography.TOGGLE_LABEL, toggleFg(s.swirlInArcade))
 
         GameUiPrimitives.drawLeftText(
             batch, font, layout, "DATA & SUPPORT",
@@ -968,24 +1049,15 @@ class SlushHudAndModals(
             batch, font, layout, "RESET PROGRESS",
             l.btnReset.centerX, l.btnReset.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.ACCENT_DANGER,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "ABOUT SLUSHIE DASH",
-            l.btnAbout.centerX, l.btnAbout.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
+            aboutStartX + iconAndGap, l.btnAbout.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "DONE",
             l.btnClose.centerX, l.btnClose.centerY, SlushTypography.PRIMARY_CTA, SlushUiPalette.TEXT_ON_ACCENT,
         )
         batch.end()
-    }
-
-    private fun drawToggleLabel(batch: SpriteBatch, font: BitmapFont, r: HitRect, title: String, on: Boolean) {
-        val textCol = if (on) SlushUiPalette.TEXT_ON_ACCENT else SlushUiPalette.TEXT_PRIMARY
-        val label = "$title: ${if (on) "ON" else "OFF"}"
-        GameUiPrimitives.drawCenteredText(
-            batch, font, layout, label,
-            r.centerX, r.centerY, SlushTypography.TOGGLE_LABEL, textCol,
-        )
     }
 
     private fun drawAboutModal(
@@ -998,17 +1070,30 @@ class SlushHudAndModals(
     ) {
         val a = SlushUiLayout.About
         val pill = a.trustPill
+        val font = sprites.arcadeFont
+        val iconAndGap = SlushTypography.BUTTON_ICON_W + SlushTypography.BUTTON_ICON_GAP
+        val privacyStartX = measureButtonWithIconStartX(a.btnPrivacy, font, "PRIVACY POLICY", SlushTypography.BUTTON_LABEL)
+        val rateStartX = measureButtonWithIconStartX(a.btnRate, font, "RATE ON PLAY", SlushTypography.BUTTON_LABEL)
+        val backStartX = measureButtonWithIconStartX(a.btnBack, font, "BACK", SlushTypography.PRIMARY_CTA)
+
         GameUiPrimitives.drawModalBackdropAndCard(shapes, leftX, bottomY, worldW, worldH, a.card, SlushUiPalette.ACCENT_PRIMARY)
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
+        GameUiPrimitives.drawButtonFilled(shapes, a.btnCloseTop, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 10f)
+        SlushUiIcons.drawCloseIcon(shapes, a.btnCloseTop.centerX, a.btnCloseTop.centerY, SlushUiPalette.TEXT_PRIMARY, scale = 1.0f)
+
         GameUiPrimitives.drawRoundedRectFilled(shapes, pill.x, pill.y, pill.w, pill.h, 16f, SlushUiPalette.SURFACE_ELEVATED)
         GameUiPrimitives.drawButtonFilled(shapes, a.btnPrivacy, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, a.btnRate, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.BORDER_SUBTLE, 10f)
         GameUiPrimitives.drawButtonFilled(shapes, a.btnBack, SlushUiPalette.ACCENT_PRIMARY, null, 12f)
+
+        val halfIcon = SlushTypography.BUTTON_ICON_W * 0.5f
+        SlushUiIcons.drawShieldIcon(shapes, privacyStartX + halfIcon, a.btnPrivacy.centerY, SlushUiPalette.TEXT_PRIMARY, SlushUiPalette.SURFACE_ELEVATED, scale = 0.94f)
+        SlushUiIcons.drawStarIcon(shapes, rateStartX + halfIcon, a.btnRate.centerY, SlushUiPalette.ACCENT_WARN, scale = 0.94f)
+        SlushUiIcons.drawBackArrowIcon(shapes, backStartX + halfIcon, a.btnBack.centerY, SlushUiPalette.TEXT_ON_ACCENT, scale = 0.94f)
         shapes.end()
 
-        val font = sprites.arcadeFont
         val cx = a.card.centerX
         batch.begin()
         val logoTex = sprites.happyPuppyLogo
@@ -1044,17 +1129,17 @@ class SlushHudAndModals(
             cx, a.FOOTER_Y, SlushTypography.ABOUT_FOOTER, SlushUiPalette.TEXT_SECONDARY,
         )
 
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "PRIVACY POLICY",
-            a.btnPrivacy.centerX, a.btnPrivacy.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
+            privacyStartX + iconAndGap, a.btnPrivacy.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "RATE ON PLAY",
-            a.btnRate.centerX, a.btnRate.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
+            rateStartX + iconAndGap, a.btnRate.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.ACCENT_WARN,
         )
-        GameUiPrimitives.drawCenteredText(
+        GameUiPrimitives.drawLeftText(
             batch, font, layout, "BACK",
-            a.btnBack.centerX, a.btnBack.centerY, SlushTypography.PRIMARY_CTA, SlushUiPalette.TEXT_ON_ACCENT,
+            backStartX + iconAndGap, a.btnBack.centerY, SlushTypography.PRIMARY_CTA, SlushUiPalette.TEXT_ON_ACCENT,
         )
         batch.end()
     }

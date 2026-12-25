@@ -46,6 +46,8 @@ object SlushTypography {
     const val ATLAS_FONT_SIZE: Float = 36f
     const val ATLAS_CELL_HEIGHT: Float = 48f
     const val MAX_CRISP_SCALE: Float = 1.00f
+    const val BUTTON_ICON_W: Float = 20f
+    const val BUTTON_ICON_GAP: Float = 8f
 
     /**
      * `arcade_ui.fnt` packs glyphs inside a 48px cell with capital ink sitting ~10*scale
@@ -128,8 +130,8 @@ object SlushUiLayout {
         const val TICKET_ICON_SIZE: Float = 24f
         const val TICKET_TEXT_RIGHT_OFFSET: Float = 202f
 
-        const val PAUSE_RIGHT_OFFSET: Float = 116f
-        const val PAUSE_W: Float = 104f
+        const val PAUSE_RIGHT_OFFSET: Float = 66f
+        const val PAUSE_W: Float = 54f
         const val PAUSE_H: Float = 48f
 
         fun modePillRect(leftX: Float, out: HitRect = HitRect()): HitRect =
@@ -158,9 +160,9 @@ object SlushUiLayout {
         const val SUBTITLE_X: Float = 104f
         const val SUBTITLE_Y: Float = 454f
 
-        val btnPrize: HitRect = HitRect(430f, 451f, 204f, 50f)
-        val btnSettings: HitRect = HitRect(646f, 451f, 148f, 50f)
-        val btnAbout: HitRect = HitRect(806f, 451f, 116f, 50f)
+        val btnPrize: HitRect = HitRect(582f, 451f, 208f, 50f)
+        val btnSettings: HitRect = HitRect(800f, 451f, 56f, 50f)
+        val btnAbout: HitRect = HitRect(866f, 451f, 56f, 50f)
 
         const val PRIZE_ICON_OFFSET_X: Float = 10f
         const val PRIZE_ICON_SIZE: Float = 26f
@@ -293,9 +295,10 @@ object SlushUiLayout {
 
     object Settings {
         val card: HitRect = HitRect(40f, 32f, 880f, 476f)
-        const val TITLE_Y: Float = 474f
+        val btnCloseTop: HitRect = HitRect(860f, 448f, 48f, 48f)
+        const val TITLE_Y: Float = 472f
         const val HEADER_X: Float = 64f
-        const val AUDIO_HEADER_Y: Float = 434f
+        const val AUDIO_HEADER_Y: Float = 432f
         const val A11Y_HEADER_Y: Float = 328f
         const val DATA_HEADER_Y: Float = 222f
 
@@ -316,6 +319,7 @@ object SlushUiLayout {
         val btnClose: HitRect = HitRect(330f, 54f, 300f, 54f)
 
         val interactiveRects: List<HitRect> = listOf(
+            btnCloseTop,
             btnMusic, btnSound, btnHaptics,
             btnColorblind, btnReducedMotion, btnSwirlArcade,
             btnReset, btnAbout, btnClose,
@@ -324,6 +328,7 @@ object SlushUiLayout {
 
     object About {
         val card: HitRect = HitRect(170f, 46f, 620f, 448f)
+        val btnCloseTop: HitRect = HitRect(730f, 434f, 48f, 48f)
         const val LOGO_BOTTOM_Y: Float = 408f
         const val LOGO_H: Float = 70f
         const val APP_NAME_Y: Float = 376f
@@ -336,7 +341,7 @@ object SlushUiLayout {
         val btnRate: HitRect = HitRect(488f, 158f, 274f, 50f)
         val btnBack: HitRect = HitRect(340f, 72f, 280f, 52f)
 
-        val interactiveRects: List<HitRect> = listOf(btnPrivacy, btnRate, btnBack)
+        val interactiveRects: List<HitRect> = listOf(btnCloseTop, btnPrivacy, btnRate, btnBack)
     }
 
     object ConfirmReset {
