@@ -15,10 +15,17 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.badlogic.gdx.backends.android.AndroidApplication
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.happypuppy.slushiedash.ui.AppBuildInfo
+import com.happypuppy.slushiedash.ui.PixelInsets
 
 class AndroidLauncher : AndroidApplication() {
     @Volatile
     private var firstFrameRendered: Boolean = false
+
+    @Volatile
+    private var cachedSystemReducedMotion: Boolean = false
+
+    @Volatile
+    private var cachedSafeInsets: PixelInsets = PixelInsets.ZERO
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -27,6 +34,7 @@ class AndroidLauncher : AndroidApplication() {
             !firstFrameRendered && (SystemClock.uptimeMillis() - splashStartMs) < SPLASH_MAX_HOLD_MS
         }
         super.onCreate(savedInstanceState)
+        cachedSystemReducedMotion = readSystemReducedMotion()
         configureEdgeToEdgeSystemBars()
         val config = AndroidApplicationConfiguration().apply {
             useAccelerometer = false
@@ -36,6 +44,7 @@ class AndroidLauncher : AndroidApplication() {
         initialize(
             SlushieDashGdxGame(
                 buildInfo = readBuildInfo(),
+                safeInsetsProvider = { cachedSafeInsets },
                 onRateApp = {
                     openUrl(
                         "market://details?id=$packageName",
@@ -43,22 +52,62 @@ class AndroidLauncher : AndroidApplication() {
                     )
                 },
                 onPrivacyPolicy = {
-                    openUrl(
-                        "https://happypuppyapps.com/privacy",
-                        "https://happypuppyapps.com/privacy",
-                    )
+                    openUrl(PRIVACY_POLICY_URL)
                 },
                 onFirstFrameRendered = { firstFrameRendered = true },
             ),
             config,
         )
+        installWindowInsetsListener()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cachedSystemReducedMotion = readSystemReducedMotion()
+        window.decorView.requestApplyInsets()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
             configureEdgeToEdgeSystemBars()
+            window.decorView.requestApplyInsets()
         }
+    }
+
+    private fun installWindowInsetsListener() {
+        val decor = window.decorView
+        decor.setOnApplyWindowInsetsListener { view, insets ->
+            cachedSafeInsets = extractSafePixelInsets(insets)
+            view.onApplyWindowInsets(insets)
+        }
+        decor.rootWindowInsets?.let { cachedSafeInsets = extractSafePixelInsets(it) }
+        decor.requestApplyInsets()
+    }
+
+    private fun extractSafePixelInsets(insets: WindowInsets): PixelInsets {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val cutout = insets.getInsets(WindowInsets.Type.displayCutout())
+            val gestures = insets.getInsets(WindowInsets.Type.systemGestures())
+            return PixelInsets(
+                left = maxOf(cutout.left, gestures.left),
+                top = cutout.top,
+                right = maxOf(cutout.right, gestures.right),
+                bottom = cutout.bottom,
+            )
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val cutout = insets.displayCutout
+            if (cutout != null) {
+                return PixelInsets(
+                    left = cutout.safeInsetLeft,
+                    top = cutout.safeInsetTop,
+                    right = cutout.safeInsetRight,
+                    bottom = cutout.safeInsetBottom,
+                )
+            }
+        }
+        return PixelInsets.ZERO
     }
 
     private fun configureEdgeToEdgeSystemBars() {
@@ -86,7 +135,7 @@ class AndroidLauncher : AndroidApplication() {
         }
     }
 
-    private fun openUrl(primaryUrl: String, fallbackUrl: String) {
+    private fun openUrl(primaryUrl: String, fallbackUrl: String? = null) {
         runOnUiThread {
             val primaryIntent = Intent(Intent.ACTION_VIEW, Uri.parse(primaryUrl)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -94,6 +143,7 @@ class AndroidLauncher : AndroidApplication() {
             try {
                 startActivity(primaryIntent)
             } catch (_: ActivityNotFoundException) {
+                if (fallbackUrl == null || fallbackUrl == primaryUrl) return@runOnUiThread
                 val fallbackIntent = Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
@@ -123,8 +173,8 @@ class AndroidLauncher : AndroidApplication() {
         return AppBuildInfo(
             versionName = vName,
             versionCode = vCode,
-            systemReducedMotion = readSystemReducedMotion(),
-            systemReducedMotionProvider = ::readSystemReducedMotion,
+            systemReducedMotion = cachedSystemReducedMotion,
+            systemReducedMotionProvider = { cachedSystemReducedMotion },
         )
     }
 
@@ -143,5 +193,6 @@ class AndroidLauncher : AndroidApplication() {
 
     companion object {
         private const val SPLASH_MAX_HOLD_MS = 1_200L
+        private const val PRIVACY_POLICY_URL = "https://guyguy2.github.io/SlushieDash/privacy.html"
     }
 }

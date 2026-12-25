@@ -95,5 +95,13 @@ class ThemeContrastTest {
         rmSplash.step(0.05f, reducedMotion = true)
         assertEquals(1f, rmSplash.contentAlpha, 0.001f)
         assertEquals(1f, rmSplash.contentScale, 0.001f)
+
+        // Stepping into the backdrop fade-out phase (t = 1.30s) reveals underlying title smoothly
+        val revealSplash = StartupSplashController()
+        repeat(26) { revealSplash.step(0.05f, reducedMotion = false) } // t = 1.30s
+        assertTrue(revealSplash.isActive)
+        assertTrue(revealSplash.isRevealingUnderlying)
+        assertEquals(0f, revealSplash.contentAlpha, 0.001f)
+        assertTrue(revealSplash.backdropAlpha in 0.01f..0.99f)
     }
 }

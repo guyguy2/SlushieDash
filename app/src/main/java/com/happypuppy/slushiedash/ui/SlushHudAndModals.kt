@@ -69,9 +69,34 @@ class SlushHudAndModals(
     private val touchVec = Vector2()
 
     // Reusable dynamic HUD rects (zero per-frame allocation)
-    private val btnPause = HitRect()
+    private val btnPauseHit = HitRect()
+    private val btnPauseVisual = HitRect()
     private val modePillRect = HitRect()
     private val comboChipRect = HitRect()
+
+    // Precomputed static labels & reusable StringBuilders for zero-GC gameplay HUD
+    private val shiftTagLabels = Array(12) { "SHIFT ${it + 1}" }
+    private val prizeColTitles = arrayOf(
+        PrizeSlot.CUP_STYLE.label,
+        PrizeSlot.COUNTER_TRIM.label,
+        PrizeSlot.FROSTY_HAT.label,
+    )
+    private val cupsSb = StringBuilder(16)
+    private val spillsSb = StringBuilder(12)
+    private val comboSb = StringBuilder(16)
+    private val timerSb = StringBuilder(10)
+    private val scoreSb = StringBuilder(16)
+    private val badgeSb = StringBuilder(16)
+
+    private var lastCupsServed: Int = -1
+    private var lastCupQuota: Int = -1
+    private var lastSpillCount: Int = -1
+    private var lastComboMult: Int = -1
+    private var lastComboCount: Int = -1
+    private var lastTimerTenths: Int = -1
+    private var lastScore: Int = -1
+    private var lastBadgeMode: GameMode? = null
+    private var lastBadgeValue: Int = -1
 
     // Reusable splash tint colors (zero per-frame allocation)
     private val splashBackdropColor = Color(0.043f, 0.063f, 0.125f, 1f)
@@ -114,6 +139,7 @@ class SlushHudAndModals(
         screenY: Int,
         engine: SlushEngine,
         splashActive: Boolean,
+        safeInsets: WorldSafeInsets = WorldSafeInsets.ZERO,
     ): HudAction? {
         if (splashActive) return HudAction.SkipIntro
 
@@ -124,7 +150,7 @@ class SlushHudAndModals(
 
         val leftX = viewport.camera.position.x - viewport.worldWidth * 0.5f
         val rightX = leftX + viewport.worldWidth
-        SlushUiLayout.Hud.pauseButtonRect(rightX, btnPause)
+        SlushUiLayout.Hud.pauseButtonRect(rightX, btnPauseHit, safeInsets)
 
         // Modal overlays consume all pointer input cleanly
         when (modalOverlay) {
@@ -191,7 +217,7 @@ class SlushHudAndModals(
                 null
             }
             GamePhase.COUNTDOWN, GamePhase.PLAYING -> {
-                if (btnPause.contains(wx, wy)) HudAction.PauseGame else null
+                if (btnPauseHit.contains(wx, wy)) HudAction.PauseGame else null
             }
             GamePhase.PAUSED -> {
                 val p = SlushUiLayout.Pause
@@ -227,6 +253,7 @@ class SlushHudAndModals(
         viewport: Viewport,
         engine: SlushEngine,
         splash: StartupSplashController,
+        safeInsets: WorldSafeInsets = WorldSafeInsets.ZERO,
     ) {
         val leftX = viewport.camera.position.x - viewport.worldWidth * 0.5f
         val bottomY = viewport.camera.position.y - viewport.worldHeight * 0.5f
@@ -234,16 +261,17 @@ class SlushHudAndModals(
         val worldH = viewport.worldHeight
         val rightX = leftX + worldW
 
-        SlushUiLayout.Hud.modePillRect(leftX, modePillRect)
-        SlushUiLayout.Hud.comboChipRect(comboChipRect)
-        SlushUiLayout.Hud.pauseButtonRect(rightX, btnPause)
+        SlushUiLayout.Hud.modePillRect(leftX, modePillRect, safeInsets)
+        SlushUiLayout.Hud.comboChipRect(comboChipRect, leftX, safeInsets)
+        SlushUiLayout.Hud.pauseButtonRect(rightX, btnPauseHit, safeInsets)
+        SlushUiLayout.Hud.pauseButtonVisualRect(rightX, btnPauseVisual, safeInsets)
 
         // Draw HUD bar during gameplay/countdown/pause
         if (engine.phase == GamePhase.PLAYING ||
             engine.phase == GamePhase.COUNTDOWN ||
             engine.phase == GamePhase.PAUSED
         ) {
-            drawTopHudBar(batch, shapes, leftX, rightX, worldW, engine)
+            drawTopHudBar(batch, shapes, leftX, rightX, worldW, safeInsets, engine)
         }
 
         // Countdown banner (3 - 2 - 1 - GO)
@@ -283,9 +311,12 @@ class SlushHudAndModals(
         leftX: Float,
         rightX: Float,
         worldW: Float,
+        safeInsets: WorldSafeInsets,
         engine: SlushEngine,
     ) {
         val hudL = SlushUiLayout.Hud
+        val safeLeftX = hudL.safeLeftX(leftX, safeInsets)
+        val safeRightX = hudL.safeRightX(rightX, safeInsets)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         shapes.color = SlushUiPalette.SURFACE_HUD
@@ -317,9 +348,9 @@ class SlushHudAndModals(
             comboColor,
         )
 
-        // Pause button (Tier 1 icon-only >= 48 u target)
-        GameUiPrimitives.drawButtonFilled(shapes, btnPause, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.ACCENT_PRIMARY, 10f)
-        SlushUiIcons.drawPauseIcon(shapes, btnPause.centerX, btnPause.centerY, SlushUiPalette.TEXT_PRIMARY, scale = 1.0f)
+        // Pause button (Tier 1 icon-only; 64u x 48u visual, 64u x 64u hit target)
+        GameUiPrimitives.drawButtonFilled(shapes, btnPauseVisual, SlushUiPalette.SURFACE_ELEVATED, SlushUiPalette.ACCENT_PRIMARY, 10f)
+        SlushUiIcons.drawPauseIcon(shapes, btnPauseVisual.centerX, btnPauseVisual.centerY, SlushUiPalette.TEXT_PRIMARY, scale = 1.0f)
         shapes.end()
 
         val font = sprites.arcadeFont
@@ -327,7 +358,7 @@ class SlushHudAndModals(
         batch.begin()
         val modeTag = when (engine.mode) {
             GameMode.RUSH_50 -> engine.difficulty.displayName
-            GameMode.SHIFT_CAMPAIGN -> "SHIFT ${engine.selectedShiftIndex + 1}"
+            GameMode.SHIFT_CAMPAIGN -> shiftTagLabels[engine.selectedShiftIndex.coerceIn(0, shiftTagLabels.lastIndex)]
             GameMode.ENDLESS_FREEZE -> "ENDLESS"
         }
         GameUiPrimitives.drawCenteredText(
@@ -335,54 +366,94 @@ class SlushHudAndModals(
             modePillRect.centerX, cy, SlushTypography.HUD_TAG, SlushUiPalette.ACCENT_PRIMARY,
         )
 
-        val cupsLabel = if (engine.cupQuota > 0) "${engine.cupsServed}/${engine.cupQuota}" else "${engine.cupsServed} CUPS"
+        if (engine.cupsServed != lastCupsServed || engine.cupQuota != lastCupQuota) {
+            lastCupsServed = engine.cupsServed
+            lastCupQuota = engine.cupQuota
+            cupsSb.setLength(0)
+            cupsSb.append(lastCupsServed)
+            if (lastCupQuota > 0) {
+                cupsSb.append('/').append(lastCupQuota)
+            } else {
+                cupsSb.append(" CUPS")
+            }
+        }
         GameUiPrimitives.drawLeftText(
-            batch, font, layout, cupsLabel,
-            leftX + hudL.CUPS_OFFSET_X, cy, SlushTypography.HUD_METRIC, SlushUiPalette.TEXT_PRIMARY,
+            batch, font, layout, cupsSb,
+            safeLeftX + hudL.CUPS_OFFSET_X, cy, SlushTypography.HUD_METRIC, SlushUiPalette.TEXT_PRIMARY,
         )
 
+        if (engine.spillCount != lastSpillCount) {
+            lastSpillCount = engine.spillCount
+            spillsSb.setLength(0)
+            spillsSb.append("SPL ").append(lastSpillCount)
+        }
         val spillCol = if (engine.spillCount > 0) SlushUiPalette.ACCENT_DANGER else SlushUiPalette.TEXT_SECONDARY
         GameUiPrimitives.drawLeftText(
-            batch, font, layout, "SPL ${engine.spillCount}",
-            leftX + hudL.SPILLS_OFFSET_X, cy, SlushTypography.HUD_TAG, spillCol,
+            batch, font, layout, spillsSb,
+            safeLeftX + hudL.SPILLS_OFFSET_X, cy, SlushTypography.HUD_TAG, spillCol,
         )
 
+        if (comboMult != lastComboMult || engine.comboCount != lastComboCount) {
+            lastComboMult = comboMult
+            lastComboCount = engine.comboCount
+            comboSb.setLength(0)
+            comboSb.append('x').append(lastComboMult).append(" (").append(lastComboCount).append(')')
+        }
         val comboTextColor = if (comboMult >= 2) SlushUiPalette.TEXT_ON_ACCENT else SlushUiPalette.TEXT_SECONDARY
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "x$comboMult (${engine.comboCount})",
+            batch, font, layout, comboSb,
             comboChipRect.centerX, cy, SlushTypography.HUD_TAG, comboTextColor,
         )
 
-        // Large tabular timer in center
+        // Large tabular timer in center (pure ASCII, zero-GC)
         val timeColor = when {
             engine.timeRemaining <= 5.0f -> SlushUiPalette.ACCENT_DANGER
             engine.timeRemaining <= 10.0f -> SlushUiPalette.ACCENT_WARN
             else -> SlushUiPalette.TEXT_PRIMARY
         }
-        val secs = engine.timeRemaining.coerceAtLeast(0f)
-        val timeStr = String.format("%04.1fs", secs)
+        val timerTenths = SlushFormatters.toNonNegativeTenths(engine.timeRemaining)
+        if (timerTenths != lastTimerTenths) {
+            lastTimerTenths = timerTenths
+            SlushFormatters.appendTimerTenths(timerTenths, timerSb)
+        }
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, timeStr,
+            batch, font, layout, timerSb,
             hudL.TIMER_CENTER_X, cy, SlushTypography.HUD_TIMER, timeColor,
         )
 
         // Score & Jackpot/Tickets on right
+        if (engine.score != lastScore) {
+            lastScore = engine.score
+            scoreSb.setLength(0)
+            scoreSb.append("SCR ").append(lastScore)
+        }
         GameUiPrimitives.drawRightText(
-            batch, font, layout, "SCR ${engine.score}",
-            rightX - hudL.SCORE_RIGHT_OFFSET, cy, SlushTypography.HUD_METRIC, SlushUiPalette.TEXT_PRIMARY,
+            batch, font, layout, scoreSb,
+            safeRightX - hudL.SCORE_RIGHT_OFFSET, cy, SlushTypography.HUD_METRIC, SlushUiPalette.TEXT_PRIMARY,
         )
 
-        val badgeStr = if (engine.mode == GameMode.RUSH_50) "JP ${engine.progress.jackpotPool}" else "TKT ${engine.progress.tickets}"
+        val badgeVal = if (engine.mode == GameMode.RUSH_50) engine.progress.jackpotPool else engine.progress.tickets
+        if (engine.mode != lastBadgeMode || badgeVal != lastBadgeValue) {
+            lastBadgeMode = engine.mode
+            lastBadgeValue = badgeVal
+            badgeSb.setLength(0)
+            if (engine.mode == GameMode.RUSH_50) {
+                badgeSb.append("JP ")
+            } else {
+                badgeSb.append("TKT ")
+            }
+            badgeSb.append(badgeVal)
+        }
         batch.draw(
             sprites.hudTicketStrip,
-            rightX - hudL.TICKET_ICON_RIGHT_OFFSET,
+            safeRightX - hudL.TICKET_ICON_RIGHT_OFFSET,
             SlushWorld.HUD_BOTTOM + 14f,
             hudL.TICKET_ICON_SIZE,
             hudL.TICKET_ICON_SIZE,
         )
         GameUiPrimitives.drawLeftText(
-            batch, font, layout, badgeStr,
-            rightX - hudL.TICKET_TEXT_RIGHT_OFFSET, cy, SlushTypography.HUD_TAG, SlushUiPalette.ACCENT_WARN,
+            batch, font, layout, badgeSb,
+            safeRightX - hudL.TICKET_TEXT_RIGHT_OFFSET, cy, SlushTypography.HUD_TAG, SlushUiPalette.ACCENT_WARN,
         )
         batch.end()
     }
@@ -435,7 +506,7 @@ class SlushHudAndModals(
         engine: SlushEngine,
     ) {
         val t = SlushUiLayout.Title
-        val diff = engine.difficulty
+        val diff = engine.progress.settings.lastDifficulty
 
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
@@ -531,23 +602,23 @@ class SlushHudAndModals(
             rushCx, t.CARD_SUBTITLE_Y, SlushTypography.BODY_SUBTITLE, SlushUiPalette.ACCENT_WARN,
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "CASUAL",
+            batch, font, layout, RushDifficulty.CASUAL.displayName,
             t.btnDiffCasual.centerX, t.btnDiffCasual.centerY, SlushTypography.DIFFICULTY_LABEL,
             if (diff == RushDifficulty.CASUAL) SlushUiPalette.TEXT_ON_ACCENT else SlushUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "ARCADE",
+            batch, font, layout, RushDifficulty.ARCADE.displayName,
             t.btnDiffArcade.centerX, t.btnDiffArcade.centerY, SlushTypography.DIFFICULTY_LABEL,
             if (diff == RushDifficulty.ARCADE) SlushUiPalette.TEXT_ON_ACCENT else SlushUiPalette.TEXT_PRIMARY,
         )
         GameUiPrimitives.drawCenteredText(
-            batch, font, layout, "D&B PRO",
+            batch, font, layout, RushDifficulty.DB_PRO.displayName,
             t.btnDiffPro.centerX, t.btnDiffPro.centerY, SlushTypography.DIFFICULTY_LABEL,
             if (diff == RushDifficulty.DB_PRO) SlushUiPalette.TEXT_ON_ACCENT else SlushUiPalette.TEXT_PRIMARY,
         )
 
         val bestScore = engine.progress.rushBestScores[diff] ?: 0
-        val bestTime = engine.progress.rushBestTimes[diff]?.let { String.format("%.1fs", it) } ?: "--"
+        val bestTime = engine.progress.rushBestTimes[diff]?.let { SlushFormatters.formatTenthsSeconds(it) } ?: "--"
         GameUiPrimitives.drawCenteredText(
             batch, font, layout, "${diff.clockSeconds.toInt()}s CLOCK - ${diff.cleanupLockoutSeconds}s SPILL",
             rushCx, t.CARD_DETAIL1_Y, SlushTypography.CAPTION_TAG, SlushUiPalette.TEXT_SECONDARY,
@@ -737,10 +808,9 @@ class SlushHudAndModals(
             pr.btnBack.centerY, SlushTypography.BUTTON_LABEL, SlushUiPalette.TEXT_PRIMARY,
         )
 
-        val colTitles = arrayOf(PrizeSlot.CUP_STYLE.label, PrizeSlot.COUNTER_TRIM.label, PrizeSlot.FROSTY_HAT.label)
         for (c in 0 until 3) {
             GameUiPrimitives.drawCenteredText(
-                batch, font, layout, colTitles[c],
+                batch, font, layout, prizeColTitles[c],
                 pr.colHeaderCenterX(c), pr.COL_HEADER_Y, SlushTypography.SECTION_HEADER, SlushUiPalette.ACCENT_PRIMARY,
             )
         }

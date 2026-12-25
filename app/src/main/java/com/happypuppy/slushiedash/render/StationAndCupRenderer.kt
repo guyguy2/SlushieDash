@@ -12,6 +12,7 @@ import com.happypuppy.slushiedash.sim.SlushWorld
 import com.happypuppy.slushiedash.sim.StationSlot
 import com.happypuppy.slushiedash.sim.StationState
 import com.happypuppy.slushiedash.ui.GameUiPrimitives
+import com.happypuppy.slushiedash.ui.SlushFormatters
 import com.happypuppy.slushiedash.ui.SlushTypography
 import com.happypuppy.slushiedash.ui.SlushUiPalette
 import kotlin.math.cos
@@ -35,6 +36,16 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
     private val padBgColor = Color(0.085f, 0.125f, 0.23f, 0.95f)
     private val padHeldBgColor = Color(0.14f, 0.22f, 0.36f, 0.98f)
     private val padDisabledBg = Color(0.05f, 0.07f, 0.12f, 0.72f)
+    private val tankBubbleColor = Color(1f, 1f, 1f, 0.35f)
+    private val tankDisabledColor = Color(0.12f, 0.16f, 0.24f, 0.65f)
+    private val cupNeonStripeColor = Color(0.13f, 0.83f, 0.93f, 0.55f)
+    private val cupCrystalColor = Color(0.92f, 0.97f, 1f, 0.45f)
+    private val cleanupBarBgColor = Color(0.05f, 0.08f, 0.16f, 0.9f)
+    private val stationNumberLabels = Array(SlushWorld.STATION_COUNT) { "${it + 1}" }
+    private val swirlBadgeLabels = Array(SlushWorld.STATION_COUNT) { SlushFormatters.swirlBadgeLabel(it) }
+    private val colorblindPadLabels = Array(FlavorId.entries.size) { i ->
+        SlushFormatters.colorblindStationPadLabel(i, FlavorId.entries[i])
+    }
     private val layout = GlyphLayout()
 
     private class Particle {
@@ -84,7 +95,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     val c = if (ev.perfect || ev.isVip) SlushUiPalette.ACCENT_WARN else SlushUiPalette.ACCENT_SUCCESS
                     spawnPopup(cx, 305f, label, c)
                     if (ev.timeBonus > 0f) {
-                        val secStr = String.format("+%.1fs", ev.timeBonus)
+                        val secStr = SlushFormatters.formatTimeBonus(ev.timeBonus)
                         spawnPopup(cx, 330f, secStr, SlushUiPalette.ACCENT_PRIMARY)
                     }
                     if (!reducedMotion) {
@@ -172,7 +183,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                 shapes.rect(tankX + 2f, tankY + tankLiquidH - 12f + waveOff * 0.4f, tankW - 4f, 10f)
                 // Animated tank frost bubbles
                 if (!reducedMotion) {
-                    shapes.color = Color(1f, 1f, 1f, 0.35f)
+                    shapes.color = tankBubbleColor
                     for (b in 0 until 3) {
                         val bx = tankX + 10f + b * 12f
                         val by = tankY + ((animTime * 28f + b * 23f + slot.stationIndex * 11f) % (tankLiquidH - 14f)) + 4f
@@ -180,7 +191,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     }
                 }
             } else {
-                shapes.color = Color(0.12f, 0.16f, 0.24f, 0.65f)
+                shapes.color = tankDisabledColor
                 shapes.rect(tankX, tankY, tankW, tankLiquidH)
             }
 
@@ -233,11 +244,11 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
 
                 // Equipped Cup Style accent overlay
                 if (cupStyle == "cup_neon_stripes") {
-                    shapes.color = Color(0.13f, 0.83f, 0.93f, 0.55f)
+                    shapes.color = cupNeonStripeColor
                     shapes.rect(cupCenterX - bottomHalfW + 3f, cupY + 10f, 3f, maxLiquidH * 0.72f)
                     shapes.rect(cupCenterX + bottomHalfW - 6f, cupY + 10f, 3f, maxLiquidH * 0.72f)
                 } else if (cupStyle == "cup_frost_crystal") {
-                    shapes.color = Color(0.92f, 0.97f, 1f, 0.45f)
+                    shapes.color = cupCrystalColor
                     shapes.triangle(
                         cupCenterX, cupY + maxLiquidH * 0.6f,
                         cupCenterX - 10f, cupY + maxLiquidH * 0.3f,
@@ -268,10 +279,10 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
             // Cleanup / Empty-drip progress bar
             if (slot.state == StationState.CLEANUP_LOCKED || slot.state == StationState.EMPTY_DRIP_WARN) {
                 val frac = if (slot.stateDuration > 0f) (1f - slot.stateTimer / slot.stateDuration).coerceIn(0f, 1f) else 0f
-                shapes.color = Color(0.05f, 0.08f, 0.16f, 0.9f)
-                shapes.rect(cx - 48f, 198f, 96f, 10f)
+                shapes.color = cleanupBarBgColor
+                shapes.rect(cx - 48f, StationCleanupLayout.PROGRESS_BAR_Y, 96f, StationCleanupLayout.PROGRESS_BAR_H)
                 shapes.color = if (slot.state == StationState.CLEANUP_LOCKED) SlushUiPalette.ACCENT_DANGER else SlushUiPalette.ACCENT_WARN
-                shapes.rect(cx - 46f, 200f, 92f * frac, 6f)
+                shapes.rect(cx - 46f, StationCleanupLayout.PROGRESS_BAR_Y + 2f, 92f * frac, StationCleanupLayout.PROGRESS_BAR_H - 4f)
             }
 
             // 3. Bottom Band: Tactile Pull-Handle Pad (y = 14..130, 156x116 u)
@@ -380,18 +391,34 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     batch.draw(lidTex, cupCenterX - lidW * 0.5f, cupY + cupH - 8f + dropOffset, lidW, lidH)
                 }
 
-                // Order badge hints (SWIRL arrow / TOP OFF)
+                // Order badge hints (SWIRL arrow + destination flavor emblem / TOP OFF)
                 if (order.isSwirl && order.swirlStage == 0) {
-                    val destIdx = order.secondaryFlavor?.stationIndex ?: slot.stationIndex
-                    GameUiPrimitives.drawCenteredText(
+                    val destFlavor = order.secondaryFlavor ?: slot.flavor
+                    val destIdx = destFlavor.stationIndex
+                    val badgeLabel = swirlBadgeLabels[destIdx]
+                    val badgeY = cupY + cupH + 16f
+                    val destEmbSize = SWIRL_DEST_EMBLEM_SIZE
+                    val destEmbGap = SWIRL_DEST_EMBLEM_GAP
+                    font.data.setScale(SlushTypography.WORLD_BADGE)
+                    layout.setText(font, badgeLabel)
+                    val totalW = layout.width + destEmbGap + destEmbSize
+                    val startX = cupCenterX - totalW * 0.5f
+                    GameUiPrimitives.drawLeftText(
                         batch,
                         font,
                         layout,
-                        "SWIRL->${destIdx + 1}",
-                        cupCenterX,
-                        cupY + cupH + 16f,
+                        badgeLabel,
+                        startX,
+                        badgeY,
                         scale = SlushTypography.WORLD_BADGE,
                         color = SlushUiPalette.ACCENT_PRIMARY,
+                    )
+                    batch.draw(
+                        sprites.emblem(destFlavor),
+                        startX + layout.width + destEmbGap,
+                        badgeY - destEmbSize * 0.5f,
+                        destEmbSize,
+                        destEmbSize,
                     )
                 } else if (slot.underfillPulseTimer > 0f) {
                     GameUiPrimitives.drawCenteredText(
@@ -421,10 +448,17 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
             if (slot.state == StationState.CLEANUP_LOCKED) {
                 val scrubX = if (reducedMotion) 0f else sin(animTime * 18f) * 24f
                 val spongeTex = sprites.propSpongeMop
-                val sH = 52f
+                val sH = StationCleanupLayout.SPONGE_H
                 val sW = sH * (spongeTex.width.toFloat() / spongeTex.height.toFloat())
-                batch.draw(spongeTex, cx - sW * 0.5f + scrubX, 222f, sW, sH)
-                batch.draw(sprites.fxSlushSplat, cx - 22f, 168f, 44f, 44f)
+                batch.draw(spongeTex, cx - sW * 0.5f + scrubX, StationCleanupLayout.SPONGE_Y, sW, sH)
+                val splatSize = StationCleanupLayout.SPLAT_SIZE
+                batch.draw(
+                    sprites.fxSlushSplat,
+                    cx - splatSize * 0.5f,
+                    StationCleanupLayout.SPLAT_Y,
+                    splatSize,
+                    splatSize,
+                )
                 GameUiPrimitives.drawCenteredText(
                     batch,
                     font,
@@ -486,7 +520,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     batch,
                     font,
                     layout,
-                    slot.flavor.shortLabel,
+                    colorblindPadLabels[slot.stationIndex],
                     cx,
                     28f,
                     scale = SlushTypography.WORLD_BADGE,
@@ -497,7 +531,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     batch,
                     font,
                     layout,
-                    "${slot.stationIndex + 1}",
+                    stationNumberLabels[slot.stationIndex],
                     cx + 28f,
                     28f,
                     scale = SlushTypography.WORLD_BADGE,
@@ -609,6 +643,8 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
     companion object {
         private const val MAX_PARTICLES = 64
         private const val MAX_POPUPS = 16
+        const val SWIRL_DEST_EMBLEM_SIZE = 18f
+        const val SWIRL_DEST_EMBLEM_GAP = 4f
 
         private fun hexToColor(hex: Int): Color {
             val r = ((hex ushr 16) and 0xFF) / 255f

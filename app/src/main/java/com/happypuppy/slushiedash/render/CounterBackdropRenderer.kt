@@ -9,6 +9,7 @@ import com.happypuppy.slushiedash.sim.SlushWorld
 import com.happypuppy.slushiedash.sim.StationState
 import com.happypuppy.slushiedash.sim.VenueId
 import com.happypuppy.slushiedash.ui.GameUiPrimitives
+import com.happypuppy.slushiedash.ui.HitRect
 import kotlin.math.max
 import kotlin.math.sin
 
@@ -19,12 +20,15 @@ import kotlin.math.sin
 class CounterBackdropRenderer(private val sprites: SlushSprites) {
     private val trimPrimary = Color()
     private val trimHighlight = Color()
+    private val stageBackingColor = Color(0.043f, 0.063f, 0.125f, 0.56f)
+    private val hoodBackingColor = Color(0.08f, 0.12f, 0.20f, 0.88f)
     private val counterBody = Color(0.09f, 0.13f, 0.22f, 0.96f)
     private val counterShelf = Color(0.14f, 0.19f, 0.31f, 0.98f)
     private val dividerColor = Color(0.16f, 0.22f, 0.36f, 0.72f)
     private val crownGold = Color.valueOf("FACC15")
     private val captainNavy = Color.valueOf("1E3A8A")
     private val captainBrim = Color.valueOf("F59E0B")
+    private val frostyBounds = HitRect()
 
     fun drawBackdrop(
         batch: SpriteBatch,
@@ -62,11 +66,11 @@ class CounterBackdropRenderer(private val sprites: SlushSprites) {
         shapes.begin(ShapeRenderer.ShapeType.Filled)
 
         // Subtle dark stage backing behind the 3 counter bands
-        shapes.color = Color(0.043f, 0.063f, 0.125f, 0.56f)
+        shapes.color = stageBackingColor
         shapes.rect(leftX, 0f, worldW, SlushWorld.HUD_BOTTOM)
 
         // Upper machine hood & tank shelf (y = 344..486)
-        shapes.color = Color(0.08f, 0.12f, 0.20f, 0.88f)
+        shapes.color = hoodBackingColor
         shapes.rect(leftX, 344f, worldW, 142f)
 
         // Lower lever console apron (y = 0..146)
@@ -115,30 +119,19 @@ class CounterBackdropRenderer(private val sprites: SlushSprites) {
         }
         batch.setColor(1f, 1f, 1f, 1f)
 
-        // Draw Frosty the Husky Pup in the left counter wing if widescreen (> 1040 u),
-        // or tucked neatly in the right-side apron edge when narrow
-        val spillActive = engine.stations.any { it.state == StationState.CLEANUP_LOCKED }
-        val highCombo = engine.comboCount >= 5 || engine.stations.any { it.state == StationState.SERVED_ANIM }
-        val frostyTex = when {
-            spillActive -> sprites.frostyOops
-            highCombo -> sprites.frostyCheer
-            else -> sprites.frostyIdle
-        }
-        val wingSpace = -leftX
-        if (wingSpace >= 68f) {
-            val fHeight = 96f
-            val fWidth = fHeight * (frostyTex.width.toFloat() / frostyTex.height.toFloat())
-            val fx = leftX + (wingSpace - fWidth) * 0.5f + 8f
-            val fy = 152f + if (reducedMotion) 0f else sin(animTime * 3.2f) * 3f
-            batch.draw(frostyTex, fx, fy, fWidth, fHeight)
-        } else {
-            val fHeight = 64f
-            val fWidth = fHeight * (frostyTex.width.toFloat() / frostyTex.height.toFloat())
-            val fx = rightX - fWidth - 6f
-            val fy = 152f
-            batch.setColor(1f, 1f, 1f, 0.92f)
-            batch.draw(frostyTex, fx, fy, fWidth, fHeight)
-            batch.setColor(1f, 1f, 1f, 1f)
+        // Draw Frosty the Husky Pup in the left counter wing on widescreen viewports (>= 68u wing).
+        // On narrower screens (16:9, 4:3, 3:2) Frosty is omitted from the play edge so Station 4 stays unobstructed.
+        val frostyTex = resolveFrostyTexture(engine)
+        val bounds = FrostyMascotLayout.computePlayCounterBounds(
+            leftX = leftX,
+            texWidth = frostyTex.width,
+            texHeight = frostyTex.height,
+            animTime = animTime,
+            reducedMotion = reducedMotion,
+            out = frostyBounds,
+        )
+        if (bounds != null) {
+            batch.draw(frostyTex, bounds.x, bounds.y, bounds.w, bounds.h)
         }
     }
 
@@ -153,25 +146,18 @@ class CounterBackdropRenderer(private val sprites: SlushSprites) {
         val hatId = engine.progress.equippedFrostyHat
         if (hatId == PrizeCatalog.DEFAULT_HAT_ID) return // Frosty's sprite already wears the teal arcade visor!
 
-        val wingSpace = -leftX
-        val fHeight: Float
-        val fWidth: Float
-        val fx: Float
-        val fy: Float
-        if (wingSpace >= 68f) {
-            fHeight = 96f
-            fWidth = fHeight * 0.95f
-            fx = leftX + (wingSpace - fWidth) * 0.5f + 8f
-            fy = 152f + if (reducedMotion) 0f else sin(animTime * 3.2f) * 3f
-        } else {
-            fHeight = 64f
-            fWidth = fHeight * 0.95f
-            fx = rightX - fWidth - 6f
-            fy = 152f
-        }
+        val frostyTex = resolveFrostyTexture(engine)
+        val bounds = FrostyMascotLayout.computePlayCounterBounds(
+            leftX = leftX,
+            texWidth = frostyTex.width,
+            texHeight = frostyTex.height,
+            animTime = animTime,
+            reducedMotion = reducedMotion,
+            out = frostyBounds,
+        ) ?: return
 
-        val cx = fx + fWidth * 0.5f
-        val topY = fy + fHeight * 0.86f
+        val cx = FrostyMascotLayout.hatCenterX(bounds)
+        val topY = FrostyMascotLayout.hatTopY(bounds)
         GameUiPrimitives.enableAlphaBlend()
         shapes.begin(ShapeRenderer.ShapeType.Filled)
         when (hatId) {
@@ -190,6 +176,12 @@ class CounterBackdropRenderer(private val sprites: SlushSprites) {
             }
         }
         shapes.end()
+    }
+
+    private fun resolveFrostyTexture(engine: SlushEngine) = when {
+        engine.stations.any { it.state == StationState.CLEANUP_LOCKED } -> sprites.frostyOops
+        engine.comboCount >= 5 || engine.stations.any { it.state == StationState.SERVED_ANIM } -> sprites.frostyCheer
+        else -> sprites.frostyIdle
     }
 
     private fun resolveTrimColors(trimId: String, animTime: Float) {

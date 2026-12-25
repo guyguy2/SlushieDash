@@ -112,4 +112,20 @@ class SaveCodecTest {
         assertTrue(decoded.settings.hapticsEnabled)
         assertTrue(decoded.settings.colorblindEmblems)
     }
+
+    @Test
+    fun proDifficultyUsesCleanDisplayNameWhilePreservingLegacyDbProSaveKey() {
+        assertEquals("PRO", RushDifficulty.DB_PRO.displayName)
+        assertFalse(RushDifficulty.DB_PRO.displayName.contains("D&B"))
+
+        val legacyRaw = """
+            last_diff=DB_PRO
+            rush_score_DB_PRO=19850
+            rush_time_DB_PRO=33.4
+        """.trimIndent()
+        val decoded = SlushSaveCodec.decode(legacyRaw)
+        assertEquals(RushDifficulty.DB_PRO, decoded.settings.lastDifficulty)
+        assertEquals(19850, decoded.rushBestScores[RushDifficulty.DB_PRO])
+        assertEquals(33.4f, decoded.rushBestTimes[RushDifficulty.DB_PRO] ?: 0f, 0.001f)
+    }
 }

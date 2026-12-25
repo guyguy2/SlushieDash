@@ -104,10 +104,11 @@ object SlushTypography {
 
 /**
  * Pure-Kotlin layout geometry for all Slushie Dash screens and modals (960x540 Y-up).
- * All interactive touch targets enforce >= 48 virtual units and zero overlap.
+ * All interactive touch targets enforce >= 64 virtual units (>= 48.7dp on 411dp-tall landscape
+ * phones such as Pixel 10) and zero overlap.
  */
 object SlushUiLayout {
-    const val MIN_TOUCH_TARGET: Float = 48f
+    const val MIN_TOUCH_TARGET: Float = 64f
 
     object Hud {
         const val BAR_CENTER_Y: Float = SlushWorld.HUD_BOTTOM + SlushWorld.HUD_H * 0.5f // 514f
@@ -122,26 +123,75 @@ object SlushUiLayout {
 
         const val COMBO_CHIP_X: Float = 300f
         const val COMBO_CHIP_W: Float = 94f
+        const val COMBO_MAX_X: Float = 338f
 
         const val TIMER_CENTER_X: Float = SlushWorld.WORLD_W * 0.5f
 
-        const val SCORE_RIGHT_OFFSET: Float = 242f
-        const val TICKET_ICON_RIGHT_OFFSET: Float = 230f
+        const val SCORE_RIGHT_OFFSET: Float = 252f
+        const val TICKET_ICON_RIGHT_OFFSET: Float = 240f
         const val TICKET_ICON_SIZE: Float = 24f
-        const val TICKET_TEXT_RIGHT_OFFSET: Float = 202f
+        const val TICKET_TEXT_RIGHT_OFFSET: Float = 212f
 
-        const val PAUSE_RIGHT_OFFSET: Float = 66f
-        const val PAUSE_W: Float = 54f
-        const val PAUSE_H: Float = 48f
+        const val PAUSE_RIGHT_OFFSET: Float = 76f
+        const val PAUSE_W: Float = 64f
+        const val PAUSE_VISUAL_H: Float = 48f
+        const val PAUSE_HIT_H: Float = MIN_TOUCH_TARGET
 
-        fun modePillRect(leftX: Float, out: HitRect = HitRect()): HitRect =
-            out.set(leftX + MODE_PILL_OFFSET_X, PILL_Y, MODE_PILL_W, PILL_H)
+        fun safeLeftX(leftX: Float, safeInsets: WorldSafeInsets = WorldSafeInsets.ZERO): Float =
+            (leftX + safeInsets.left.coerceAtLeast(0f)).coerceAtMost(36f)
 
-        fun comboChipRect(out: HitRect = HitRect()): HitRect =
-            out.set(COMBO_CHIP_X, PILL_Y, COMBO_CHIP_W, PILL_H)
+        fun safeRightX(rightX: Float, safeInsets: WorldSafeInsets = WorldSafeInsets.ZERO): Float =
+            (rightX - safeInsets.right.coerceAtLeast(0f)).coerceAtLeast(SlushWorld.WORLD_W - 60f)
 
-        fun pauseButtonRect(rightX: Float, out: HitRect = HitRect()): HitRect =
-            out.set(rightX - PAUSE_RIGHT_OFFSET, SlushWorld.HUD_BOTTOM + 2f, PAUSE_W, PAUSE_H)
+        fun modePillRect(
+            leftX: Float,
+            out: HitRect = HitRect(),
+            safeInsets: WorldSafeInsets = WorldSafeInsets.ZERO,
+        ): HitRect {
+            val sLeft = safeLeftX(leftX, safeInsets)
+            return out.set(sLeft + MODE_PILL_OFFSET_X, PILL_Y, MODE_PILL_W, PILL_H)
+        }
+
+        fun comboChipRect(
+            out: HitRect = HitRect(),
+            leftX: Float = 0f,
+            safeInsets: WorldSafeInsets = WorldSafeInsets.ZERO,
+        ): HitRect {
+            val sLeft = safeLeftX(leftX, safeInsets)
+            val minComboX = sLeft + SPILLS_OFFSET_X + 72f
+            val x = maxOf(COMBO_CHIP_X, minComboX).coerceAtMost(COMBO_MAX_X)
+            return out.set(x, PILL_Y, COMBO_CHIP_W, PILL_H)
+        }
+
+        /**
+         * Visual Pause button inside the 52u top HUD bar (64u x 48u).
+         */
+        fun pauseButtonVisualRect(
+            rightX: Float,
+            out: HitRect = HitRect(),
+            safeInsets: WorldSafeInsets = WorldSafeInsets.ZERO,
+        ): HitRect {
+            val sRight = safeRightX(rightX, safeInsets)
+            return out.set(sRight - PAUSE_RIGHT_OFFSET, SlushWorld.HUD_BOTTOM + 2f, PAUSE_W, PAUSE_VISUAL_H)
+        }
+
+        /**
+         * Interactive Pause hit target (64u x 64u, extending downward into the non-input band
+         * above y = 352 so gameplay taps are unaffected while meeting >= 48dp touch height).
+         */
+        fun pauseButtonRect(
+            rightX: Float,
+            out: HitRect = HitRect(),
+            safeInsets: WorldSafeInsets = WorldSafeInsets.ZERO,
+        ): HitRect {
+            val sRight = safeRightX(rightX, safeInsets)
+            return out.set(
+                sRight - PAUSE_RIGHT_OFFSET,
+                SlushWorld.WORLD_H - PAUSE_HIT_H,
+                PAUSE_W,
+                PAUSE_HIT_H,
+            )
+        }
     }
 
     object Countdown {
@@ -160,9 +210,9 @@ object SlushUiLayout {
         const val SUBTITLE_X: Float = 104f
         const val SUBTITLE_Y: Float = 454f
 
-        val btnPrize: HitRect = HitRect(582f, 451f, 208f, 50f)
-        val btnSettings: HitRect = HitRect(800f, 451f, 56f, 50f)
-        val btnAbout: HitRect = HitRect(866f, 451f, 56f, 50f)
+        val btnPrize: HitRect = HitRect(570f, 444f, 208f, 64f)
+        val btnSettings: HitRect = HitRect(788f, 444f, 64f, 64f)
+        val btnAbout: HitRect = HitRect(862f, 444f, 64f, 64f)
 
         const val PRIZE_ICON_OFFSET_X: Float = 10f
         const val PRIZE_ICON_SIZE: Float = 26f
@@ -175,16 +225,16 @@ object SlushUiLayout {
         const val CARD_TITLE_Y: Float = 384f
         const val CARD_SUBTITLE_Y: Float = 342f
         const val CARD_METRIC_Y: Float = 286f
-        const val CARD_DETAIL1_Y: Float = 220f
-        const val CARD_DETAIL2_Y: Float = 176f
+        const val CARD_DETAIL1_Y: Float = 216f
+        const val CARD_DETAIL2_Y: Float = 172f
 
-        val btnDiffCasual: HitRect = HitRect(36f, 262f, 102f, 48f)
-        val btnDiffArcade: HitRect = HitRect(147f, 262f, 102f, 48f)
-        val btnDiffPro: HitRect = HitRect(258f, 262f, 102f, 48f)
+        val btnDiffCasual: HitRect = HitRect(36f, 250f, 102f, 64f)
+        val btnDiffArcade: HitRect = HitRect(147f, 250f, 102f, 64f)
+        val btnDiffPro: HitRect = HitRect(258f, 250f, 102f, 64f)
 
-        val btnPlayRush: HitRect = HitRect(44f, 46f, 308f, 56f)
-        val btnPlayCampaign: HitRect = HitRect(404f, 46f, 232f, 56f)
-        val btnPlayEndless: HitRect = HitRect(686f, 46f, 232f, 56f)
+        val btnPlayRush: HitRect = HitRect(44f, 42f, 308f, 64f)
+        val btnPlayCampaign: HitRect = HitRect(404f, 42f, 232f, 64f)
+        val btnPlayEndless: HitRect = HitRect(686f, 42f, 232f, 64f)
 
         val interactiveRects: List<HitRect> = listOf(
             btnPrize, btnSettings, btnAbout,
@@ -197,7 +247,7 @@ object SlushUiLayout {
         val card: HitRect = HitRect(24f, 20f, 912f, 500f)
         const val TITLE_X: Float = 48f
         const val TITLE_Y: Float = 482f
-        val btnBack: HitRect = HitRect(788f, 458f, 124f, 48f)
+        val btnBack: HitRect = HitRect(788f, 450f, 124f, 64f)
 
         const val COLS: Int = 3
         const val CARD_W: Float = 280f
@@ -232,7 +282,7 @@ object SlushUiLayout {
         const val TICKET_ICON_Y: Float = 468f
         const val TICKET_ICON_SIZE: Float = 28f
         const val TICKET_TEXT_X: Float = 602f
-        val btnBack: HitRect = HitRect(788f, 458f, 124f, 48f)
+        val btnBack: HitRect = HitRect(788f, 450f, 124f, 64f)
 
         const val COL_HEADER_Y: Float = 434f
         const val CARD_W: Float = 280f
@@ -264,13 +314,13 @@ object SlushUiLayout {
     }
 
     object Pause {
-        val card: HitRect = HitRect(240f, 74f, 480f, 392f)
-        const val TITLE_Y: Float = 426f
+        val card: HitRect = HitRect(240f, 52f, 480f, 436f)
+        const val TITLE_Y: Float = 446f
 
-        val btnResume: HitRect = HitRect(290f, 322f, 380f, 56f)
-        val btnRestart: HitRect = HitRect(290f, 250f, 380f, 52f)
-        val btnSettings: HitRect = HitRect(290f, 178f, 380f, 52f)
-        val btnMenu: HitRect = HitRect(290f, 106f, 380f, 52f)
+        val btnResume: HitRect = HitRect(290f, 336f, 380f, 64f)
+        val btnRestart: HitRect = HitRect(290f, 254f, 380f, 64f)
+        val btnSettings: HitRect = HitRect(290f, 172f, 380f, 64f)
+        val btnMenu: HitRect = HitRect(290f, 90f, 380f, 64f)
 
         val interactiveRects: List<HitRect> = listOf(btnResume, btnRestart, btnSettings, btnMenu)
     }
@@ -286,24 +336,24 @@ object SlushUiLayout {
         const val STAT_ROW3_Y: Float = 292f
         const val JACKPOT_NOTE_Y: Float = 244f
 
-        val btnPrimary: HitRect = HitRect(230f, 140f, 500f, 56f)
-        val btnPrize: HitRect = HitRect(230f, 66f, 242f, 52f)
-        val btnMenu: HitRect = HitRect(488f, 66f, 242f, 52f)
+        val btnPrimary: HitRect = HitRect(230f, 138f, 500f, 64f)
+        val btnPrize: HitRect = HitRect(230f, 58f, 242f, 64f)
+        val btnMenu: HitRect = HitRect(488f, 58f, 242f, 64f)
 
         val interactiveRects: List<HitRect> = listOf(btnPrimary, btnPrize, btnMenu)
     }
 
     object Settings {
-        val card: HitRect = HitRect(40f, 32f, 880f, 476f)
-        val btnCloseTop: HitRect = HitRect(860f, 448f, 48f, 48f)
-        const val TITLE_Y: Float = 472f
+        val card: HitRect = HitRect(40f, 16f, 880f, 508f)
+        val btnCloseTop: HitRect = HitRect(846f, 450f, 64f, 64f)
+        const val TITLE_Y: Float = 488f
         const val HEADER_X: Float = 64f
-        const val AUDIO_HEADER_Y: Float = 432f
-        const val A11Y_HEADER_Y: Float = 328f
-        const val DATA_HEADER_Y: Float = 222f
+        const val AUDIO_HEADER_Y: Float = 446f
+        const val A11Y_HEADER_Y: Float = 340f
+        const val DATA_HEADER_Y: Float = 234f
 
         const val TOGGLE_W: Float = 268f
-        const val TOGGLE_H: Float = 50f
+        const val TOGGLE_H: Float = 64f
         const val TOGGLE_GAP: Float = 14f
 
         val btnMusic: HitRect = HitRect(64f, 364f, TOGGLE_W, TOGGLE_H)
@@ -314,9 +364,9 @@ object SlushUiLayout {
         val btnReducedMotion: HitRect = HitRect(64f + TOGGLE_W + TOGGLE_GAP, 258f, TOGGLE_W, TOGGLE_H)
         val btnSwirlArcade: HitRect = HitRect(64f + (TOGGLE_W + TOGGLE_GAP) * 2f, 258f, TOGGLE_W, TOGGLE_H)
 
-        val btnReset: HitRect = HitRect(64f, 152f, 408f, 50f)
-        val btnAbout: HitRect = HitRect(488f, 152f, 408f, 50f)
-        val btnClose: HitRect = HitRect(330f, 54f, 300f, 54f)
+        val btnReset: HitRect = HitRect(64f, 152f, 408f, 64f)
+        val btnAbout: HitRect = HitRect(488f, 152f, 408f, 64f)
+        val btnClose: HitRect = HitRect(330f, 48f, 300f, 64f)
 
         val interactiveRects: List<HitRect> = listOf(
             btnCloseTop,
@@ -327,19 +377,19 @@ object SlushUiLayout {
     }
 
     object About {
-        val card: HitRect = HitRect(170f, 46f, 620f, 448f)
-        val btnCloseTop: HitRect = HitRect(730f, 434f, 48f, 48f)
-        const val LOGO_BOTTOM_Y: Float = 408f
+        val card: HitRect = HitRect(170f, 36f, 620f, 474f)
+        val btnCloseTop: HitRect = HitRect(714f, 434f, 64f, 64f)
+        const val LOGO_BOTTOM_Y: Float = 418f
         const val LOGO_H: Float = 70f
-        const val APP_NAME_Y: Float = 376f
-        const val VERSION_Y: Float = 338f
+        const val APP_NAME_Y: Float = 384f
+        const val VERSION_Y: Float = 346f
 
-        val trustPill: HitRect = HitRect(250f, 278f, 460f, 36f)
-        const val FOOTER_Y: Float = 250f
+        val trustPill: HitRect = HitRect(250f, 284f, 460f, 36f)
+        const val FOOTER_Y: Float = 254f
 
-        val btnPrivacy: HitRect = HitRect(198f, 158f, 274f, 50f)
-        val btnRate: HitRect = HitRect(488f, 158f, 274f, 50f)
-        val btnBack: HitRect = HitRect(340f, 72f, 280f, 52f)
+        val btnPrivacy: HitRect = HitRect(198f, 152f, 274f, 64f)
+        val btnRate: HitRect = HitRect(488f, 152f, 274f, 64f)
+        val btnBack: HitRect = HitRect(340f, 64f, 280f, 64f)
 
         val interactiveRects: List<HitRect> = listOf(btnCloseTop, btnPrivacy, btnRate, btnBack)
     }
@@ -350,8 +400,8 @@ object SlushUiLayout {
         const val BODY1_Y: Float = 316f
         const val BODY2_Y: Float = 282f
 
-        val btnCancel: HitRect = HitRect(260f, 158f, 210f, 52f)
-        val btnConfirm: HitRect = HitRect(490f, 158f, 210f, 52f)
+        val btnCancel: HitRect = HitRect(260f, 156f, 210f, 64f)
+        val btnConfirm: HitRect = HitRect(490f, 156f, 210f, 64f)
 
         val interactiveRects: List<HitRect> = listOf(btnCancel, btnConfirm)
     }

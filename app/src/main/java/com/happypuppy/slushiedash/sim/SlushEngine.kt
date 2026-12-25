@@ -58,6 +58,17 @@ class SlushEngine(
     private var lastUrgentSecond: Int = 11
     private var lastComboTier: Int = 1
 
+    // Hoisted simulation callbacks (zero per-substep lambda allocations)
+    private val swirlTargetFinderCallback: (Int, FlavorId?) -> Int? = { from, pref ->
+        director.findSwirlDestination(stations, from, pref)
+    }
+    private val cupServedCallback: (StationSlot, Boolean) -> Unit = { servedSlot, isPerfect ->
+        handleCupServed(servedSlot, isPerfect)
+    }
+    private val overflowCallback: (StationSlot) -> Unit = { _ ->
+        handleOverflow()
+    }
+
     val comboMultiplier: Int
         get() = comboMultiplierFor(comboCount)
 
@@ -93,6 +104,7 @@ class SlushEngine(
 
     fun returnToMenu() {
         releaseAllStations()
+        difficulty = progress.settings.lastDifficulty
         phase = GamePhase.READY
     }
 
@@ -102,7 +114,9 @@ class SlushEngine(
     }
 
     fun updateSettings(newSettings: SettingsData): PersistedProgress {
-        difficulty = newSettings.lastDifficulty
+        if (phase == GamePhase.READY) {
+            difficulty = newSettings.lastDifficulty
+        }
         progress = progress.copy(settings = newSettings)
         return progress
     }
@@ -293,9 +307,9 @@ class SlushEngine(
                 dt = dt,
                 difficulty = difficulty,
                 flowMultiplier = flowMultiplier,
-                swirlTargetFinder = { from, pref -> director.findSwirlDestination(stations, from, pref) },
-                onCupServed = { servedSlot, isPerfect -> handleCupServed(servedSlot, isPerfect) },
-                onOverflow = { handleOverflow() },
+                swirlTargetFinder = swirlTargetFinderCallback,
+                onCupServed = cupServedCallback,
+                onOverflow = overflowCallback,
                 events = eventQueue,
             )
         }

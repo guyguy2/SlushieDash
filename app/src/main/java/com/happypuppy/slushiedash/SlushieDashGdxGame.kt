@@ -25,8 +25,10 @@ import com.happypuppy.slushiedash.sim.VenueId
 import com.happypuppy.slushiedash.ui.AppBuildInfo
 import com.happypuppy.slushiedash.ui.HudAction
 import com.happypuppy.slushiedash.ui.ModalOverlay
+import com.happypuppy.slushiedash.ui.PixelInsets
 import com.happypuppy.slushiedash.ui.SlushHudAndModals
 import com.happypuppy.slushiedash.ui.StartupSplashController
+import com.happypuppy.slushiedash.ui.WorldSafeInsets
 
 /**
  * Thin libGDX ApplicationAdapter wiring ExtendViewport(960f, 540f),
@@ -35,6 +37,7 @@ import com.happypuppy.slushiedash.ui.StartupSplashController
  */
 class SlushieDashGdxGame(
     private val buildInfo: AppBuildInfo = AppBuildInfo(),
+    private val safeInsetsProvider: () -> PixelInsets = { PixelInsets.ZERO },
     private val onRateApp: () -> Unit = {},
     private val onPrivacyPolicy: () -> Unit = {},
     private val onFirstFrameRendered: () -> Unit = {},
@@ -58,6 +61,12 @@ class SlushieDashGdxGame(
     private var animTime: Float = 0f
     private var notifiedFirstFrame = false
     private var lastPersistedPhase: GamePhase = GamePhase.INTRO
+    private var lastPixelInsets: PixelInsets = PixelInsets.ZERO
+    private var lastInsetScreenW: Int = -1
+    private var lastInsetScreenH: Int = -1
+    private var lastInsetWorldW: Float = -1f
+    private var lastInsetWorldH: Float = -1f
+    private var cachedWorldSafeInsets: WorldSafeInsets = WorldSafeInsets.ZERO
 
     override fun create() {
         viewport = ExtendViewport(SlushWorld.WORLD_W, SlushWorld.WORLD_H)
@@ -76,7 +85,8 @@ class SlushieDashGdxGame(
         Gdx.input.setCatchKey(Input.Keys.BACK, true)
         Gdx.input.inputProcessor = object : InputAdapter() {
             override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-                val action = hud.handleTouchDown(viewport, screenX, screenY, engine, splashController.isActive)
+                val safeInsets = currentWorldSafeInsets()
+                val action = hud.handleTouchDown(viewport, screenX, screenY, engine, splashController.isActive, safeInsets)
                 if (action != null) {
                     applyHudAction(action)
                     return true
@@ -96,6 +106,11 @@ class SlushieDashGdxGame(
 
             override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
                 inputController.onTouchUp(pointer, engine)
+                return false
+            }
+
+            override fun touchCancelled(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+                inputController.onTouchCancelled(pointer, engine)
                 return false
             }
 
@@ -156,7 +171,7 @@ class SlushieDashGdxGame(
 
         if (splashController.isActive) {
             splashController.step(rawDt, effectiveReducedMotion)
-            if (!splashController.isActive && engine.phase == GamePhase.INTRO) {
+            if ((!splashController.isActive || splashController.isRevealingUnderlying) && engine.phase == GamePhase.INTRO) {
                 engine.finishIntro()
             }
         } else if (engine.phase == GamePhase.INTRO) {
@@ -245,12 +260,34 @@ class SlushieDashGdxGame(
         batch.end()
 
         // 5. Option A HUD, modals & startup intro
-        hud.draw(batch, shapes, viewport, engine, splashController)
+        hud.draw(batch, shapes, viewport, engine, splashController, currentWorldSafeInsets())
 
         if (!notifiedFirstFrame) {
             notifiedFirstFrame = true
             onFirstFrameRendered()
         }
+    }
+
+    private fun currentWorldSafeInsets(): WorldSafeInsets {
+        val px = safeInsetsProvider()
+        val sw = viewport.screenWidth
+        val sh = viewport.screenHeight
+        val ww = viewport.worldWidth
+        val wh = viewport.worldHeight
+        if (px != lastPixelInsets ||
+            sw != lastInsetScreenW ||
+            sh != lastInsetScreenH ||
+            ww != lastInsetWorldW ||
+            wh != lastInsetWorldH
+        ) {
+            lastPixelInsets = px
+            lastInsetScreenW = sw
+            lastInsetScreenH = sh
+            lastInsetWorldW = ww
+            lastInsetWorldH = wh
+            cachedWorldSafeInsets = WorldSafeInsets.fromPixels(px, sw, sh, ww, wh)
+        }
+        return cachedWorldSafeInsets
     }
 
     private fun resolveVenue(): VenueId = when (engine.mode) {
@@ -274,7 +311,7 @@ class SlushieDashGdxGame(
             HudAction.StartRush -> {
                 audioController.playUiClick(snd)
                 stationRenderer.resetVfx()
-                engine.startRush(engine.difficulty)
+                engine.startRush(engine.progress.settings.lastDifficulty)
             }
             HudAction.OpenShiftSelect -> {
                 audioController.playUiClick(snd)

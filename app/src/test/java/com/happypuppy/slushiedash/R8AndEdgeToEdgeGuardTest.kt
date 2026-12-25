@@ -68,4 +68,61 @@ class R8AndEdgeToEdgeGuardTest {
             !stylesV35Xml.contains("android:navigationBarColor"),
         )
     }
+
+    @Test
+    fun manifestDeclaresGameCategorySmallestScreenSizeAndNoInternet() {
+        val manifest = File(resolveAppDir(), "src/main/AndroidManifest.xml").readText()
+        assertTrue(
+            "AndroidManifest.xml must declare android:appCategory=\"game\" for Android 16 large screens",
+            manifest.contains("android:appCategory=\"game\""),
+        )
+        assertTrue(
+            "AndroidManifest.xml configChanges must include smallestScreenSize",
+            manifest.contains("smallestScreenSize"),
+        )
+        assertTrue(
+            "Slushie Dash must not declare INTERNET permission",
+            !manifest.contains("android.permission.INTERNET"),
+        )
+    }
+
+    @Test
+    fun launcherUsesGitHubPagesPrivacyPolicyAndCachesReducedMotion() {
+        val launcher = File(
+            resolveAppDir(),
+            "src/main/java/com/happypuppy/slushiedash/AndroidLauncher.kt",
+        ).readText()
+        assertTrue(
+            "AndroidLauncher.kt must reference GitHub Pages privacy policy URL",
+            launcher.contains("https://guyguy2.github.io/SlushieDash/privacy.html"),
+        )
+        assertTrue(
+            "AndroidLauncher.kt must not reference happypuppyapps.com",
+            !launcher.contains("happypuppyapps.com"),
+        )
+        assertTrue(
+            "AndroidLauncher.kt must not pass ::readSystemReducedMotion directly to avoid per-frame IPC",
+            !launcher.contains("systemReducedMotionProvider = ::readSystemReducedMotion"),
+        )
+        assertTrue(
+            "AndroidLauncher.kt must refresh cached reduced-motion state in onResume()",
+            launcher.contains("override fun onResume()"),
+        )
+    }
+
+    @Test
+    fun gameOverridesTouchCancelledAndRevealsTitleDuringSplashFade() {
+        val gameSrc = File(
+            resolveAppDir(),
+            "src/main/java/com/happypuppy/slushiedash/SlushieDashGdxGame.kt",
+        ).readText()
+        assertTrue(
+            "SlushieDashGdxGame.kt must override touchCancelled() to release held levers on ACTION_CANCEL",
+            gameSrc.contains("override fun touchCancelled("),
+        )
+        assertTrue(
+            "SlushieDashGdxGame.kt must check splashController.isRevealingUnderlying for smooth title reveal",
+            gameSrc.contains("splashController.isRevealingUnderlying"),
+        )
+    }
 }

@@ -99,7 +99,7 @@ enum class RushDifficulty(
 ) {
     CASUAL("CASUAL", 55.0f, 0.18f, 0.02f, 1.20f, 0f),
     ARCADE("ARCADE", 45.0f, 0.14f, 0.05f, 1.60f, 0f),
-    DB_PRO("D&B PRO", 38.0f, 0.11f, 0.07f, 2.00f, 0.60f),
+    DB_PRO("PRO", 38.0f, 0.11f, 0.07f, 2.00f, 0.60f),
 }
 
 enum class GameMode(val displayName: String) {

@@ -42,8 +42,8 @@ class SlushAudioController {
     private val sfxUiClick: Sound = loadSound("sfx/ui_click.wav")
 
     private val lastPlayMs = HashMap<String, Long>(24)
+    private val musicState = MusicPlaybackState()
     private var currentMusic: Music? = null
-    private var lastPhase: GamePhase = GamePhase.INTRO
     private var elapsedMs: Long = 0L
 
     var shakeIntensity: Float = 0f
@@ -89,7 +89,6 @@ class SlushAudioController {
         for (ev in events) {
             handleEvent(ev, settings, effectiveReducedMotion)
         }
-        lastPhase = phase
     }
 
     private fun handleEvent(
@@ -174,44 +173,38 @@ class SlushAudioController {
         vibrate(hapticsEnabled, 22)
     }
 
+    private fun musicFor(track: MusicTrackId): Music = when (track) {
+        MusicTrackId.TITLE -> titleMusic
+        MusicTrackId.RUSH_MAIN -> rushMainMusic
+        MusicTrackId.RUSH_FINAL10 -> rushFinal10Music
+        MusicTrackId.JACKPOT_FANFARE -> jackpotFanfare
+    }
+
     private fun updateMusic(phase: GamePhase, timeRemaining: Float, musicEnabled: Boolean) {
-        if (!musicEnabled || phase == GamePhase.INTRO) {
-            stopAllMusic()
-            return
-        }
-        val desired: Music? = when (phase) {
-            GamePhase.INTRO -> null
-            GamePhase.READY,
-            GamePhase.SHIFT_SELECT,
-            GamePhase.PRIZE_COUNTER,
-            GamePhase.COUNTDOWN -> titleMusic
-            GamePhase.PLAYING -> if (timeRemaining <= 10.0f) rushFinal10Music else rushMainMusic
-            GamePhase.PAUSED -> currentMusic // pause music cleanly instead of switching
-            GamePhase.JACKPOT_WIN,
-            GamePhase.SHIFT_COMPLETE -> jackpotFanfare
-            GamePhase.TIME_UP -> titleMusic
-        }
-
-        if (phase == GamePhase.PAUSED) {
-            if (currentMusic?.isPlaying == true) currentMusic?.pause()
-            return
-        }
-
-        if (desired !== currentMusic) {
-            currentMusic?.stop()
-            currentMusic = desired
-            if (desired != null) {
-                desired.volume = 0.55f
-                desired.play()
+        val isPlaying = currentMusic?.isPlaying == true
+        when (val cmd = musicState.update(phase, timeRemaining, musicEnabled, isPlaying)) {
+            MusicCommand.None -> {}
+            MusicCommand.StopAll -> stopAllMusic()
+            MusicCommand.PauseCurrent -> currentMusic?.pause()
+            is MusicCommand.SwitchAndPlay -> {
+                currentMusic?.stop()
+                val next = musicFor(cmd.track)
+                currentMusic = next
+                next.volume = 0.55f
+                next.play()
             }
-        } else if (desired != null && !desired.isPlaying && lastPhase == GamePhase.PAUSED) {
-            desired.play()
+            is MusicCommand.ResumeCurrent -> {
+                val track = musicFor(cmd.track)
+                currentMusic = track
+                track.play()
+            }
         }
     }
 
     fun stopLoopsAndPauseMusic() {
         stopPourLoop()
-        if (currentMusic?.isPlaying == true) {
+        val playing = currentMusic?.isPlaying == true
+        if (musicState.onExternalPause(playing)) {
             currentMusic?.pause()
         }
     }
@@ -226,6 +219,7 @@ class SlushAudioController {
     private fun stopAllMusic() {
         currentMusic?.stop()
         currentMusic = null
+        musicState.reset()
     }
 
     private fun playThrottled(key: String, sound: Sound, volume: Float) {

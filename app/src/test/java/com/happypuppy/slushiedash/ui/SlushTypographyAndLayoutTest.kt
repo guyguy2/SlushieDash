@@ -157,7 +157,11 @@ class SlushTypographyAndLayoutTest {
     }
 
     @Test
-    fun allInteractiveTouchTargetsMeet48uMinimumAndDoNotOverlap() {
+    fun allInteractiveTouchTargetsMeet64uMinimumAndDoNotOverlap() {
+        assertTrue(
+            "MIN_TOUCH_TARGET (${SlushUiLayout.MIN_TOUCH_TARGET}) must be >= 64u (>= 48dp on Pixel 10)",
+            SlushUiLayout.MIN_TOUCH_TARGET >= 64f,
+        )
         val hudPause = SlushUiLayout.Hud.pauseButtonRect(SlushWorld.WORLD_W)
         val screenGroups = listOf(
             "HUD" to listOf(hudPause),
@@ -550,19 +554,23 @@ class SlushTypographyAndLayoutTest {
     @Test
     fun topHudBarFitsWorstCaseMetricsAcross16x9And20x9WithoutOverlap() {
         val viewports = listOf(
-            "16:9 (960x540)" to (0f to 960f),
-            "20:9 (1200x540)" to (-120f to 1080f),
+            Triple("16:9 (960x540)", 0f to 960f, WorldSafeInsets.ZERO),
+            Triple("16:9 + 24u cutout", 0f to 960f, WorldSafeInsets(left = 24f, right = 24f)),
+            Triple("20:9 (1200x540)", -120f to 1080f, WorldSafeInsets.ZERO),
+            Triple("Pixel 10 (1212x540 + cutout/gestures)", -126f to 1086f, WorldSafeInsets(left = 64f, right = 36f)),
         )
         val hudL = SlushUiLayout.Hud
         val cy = hudL.BAR_CENTER_Y
 
-        for ((tag, bounds) in viewports) {
+        for ((tag, bounds, safeInsets) in viewports) {
             val (leftX, rightX) = bounds
-            val modePill = hudL.modePillRect(leftX)
-            val comboChip = hudL.comboChipRect()
-            val pauseBtn = hudL.pauseButtonRect(rightX)
+            val safeLeftX = hudL.safeLeftX(leftX, safeInsets)
+            val safeRightX = hudL.safeRightX(rightX, safeInsets)
+            val modePill = hudL.modePillRect(leftX, safeInsets = safeInsets)
+            val comboChip = hudL.comboChipRect(leftX = leftX, safeInsets = safeInsets)
+            val pauseBtn = hudL.pauseButtonVisualRect(rightX, safeInsets = safeInsets)
 
-            for (modeLabel in listOf("ENDLESS", "D&B PRO", "SHIFT 12")) {
+            for (modeLabel in listOf("ENDLESS", RushDifficulty.DB_PRO.displayName, "SHIFT 12")) {
                 val box = centeredBox(modeLabel, modePill.centerX, cy, SlushTypography.HUD_TAG)
                 assertTrue("$tag mode '$modeLabel' fits pill", inside(box, modePill, padX = 8f, padY = 4f))
             }
@@ -571,13 +579,13 @@ class SlushTypographyAndLayoutTest {
 
             val hudItems = listOf(
                 "modePill" to modePill,
-                "cups" to leftBox("999 CUPS", leftX + hudL.CUPS_OFFSET_X, cy, SlushTypography.HUD_METRIC),
-                "spills" to leftBox("SPL 99", leftX + hudL.SPILLS_OFFSET_X, cy, SlushTypography.HUD_TAG),
+                "cups" to leftBox("999 CUPS", safeLeftX + hudL.CUPS_OFFSET_X, cy, SlushTypography.HUD_METRIC),
+                "spills" to leftBox("SPL 99", safeLeftX + hudL.SPILLS_OFFSET_X, cy, SlushTypography.HUD_TAG),
                 "comboChip" to comboChip,
                 "timer" to centeredBox("55.0s", hudL.TIMER_CENTER_X, cy, SlushTypography.HUD_TIMER),
-                "score" to rightBox("SCR 99999", rightX - hudL.SCORE_RIGHT_OFFSET, cy, SlushTypography.HUD_METRIC),
-                "ticketIcon" to HitRect(rightX - hudL.TICKET_ICON_RIGHT_OFFSET, SlushWorld.HUD_BOTTOM + 14f, hudL.TICKET_ICON_SIZE, hudL.TICKET_ICON_SIZE),
-                "tickets" to leftBox("TKT 9999", rightX - hudL.TICKET_TEXT_RIGHT_OFFSET, cy, SlushTypography.HUD_TAG),
+                "score" to rightBox("SCR 99999", safeRightX - hudL.SCORE_RIGHT_OFFSET, cy, SlushTypography.HUD_METRIC),
+                "ticketIcon" to HitRect(safeRightX - hudL.TICKET_ICON_RIGHT_OFFSET, SlushWorld.HUD_BOTTOM + 14f, hudL.TICKET_ICON_SIZE, hudL.TICKET_ICON_SIZE),
+                "tickets" to leftBox("TKT 9999", safeRightX - hudL.TICKET_TEXT_RIGHT_OFFSET, cy, SlushTypography.HUD_TAG),
                 "pauseBtn" to pauseBtn,
             )
             assertNoOverlaps("$tag HUD bar", hudItems)
@@ -587,10 +595,19 @@ class SlushTypographyAndLayoutTest {
     @Test
     fun stationWorldBadgesFitWithinStationWidthAndHandlePad() {
         val padW = SlushWorld.STATION_WIDTH - 20f // 156f
-        for (flavor in FlavorId.entries) {
+        for ((idx, flavor) in FlavorId.entries.withIndex()) {
             val w = textWidth(flavor.shortLabel, SlushTypography.WORLD_BADGE)
             assertTrue("Flavor '${flavor.shortLabel}' ($w) fits handle pad ($padW)", w <= padW - 16f)
+
+            val cbLabel = SlushFormatters.colorblindStationPadLabel(idx, flavor)
+            val cbW = textWidth(cbLabel, SlushTypography.WORLD_BADGE)
+            assertTrue("Colorblind pad label '$cbLabel' ($cbW) fits handle pad ($padW)", cbW <= padW - 12f)
         }
+        val swirlWithEmblemW = textWidth("SWIRL->5", SlushTypography.WORLD_BADGE) + 4f + 18f
+        assertTrue(
+            "SWIRL->5 + destination emblem ($swirlWithEmblemW) fits station width (${SlushWorld.STATION_WIDTH})",
+            swirlWithEmblemW <= SlushWorld.STATION_WIDTH - 16f,
+        )
         val stationBadges = listOf(
             "SWIRL->5" to SlushTypography.WORLD_BADGE,
             "TOP OFF!" to SlushTypography.WORLD_ALERT,

@@ -58,6 +58,10 @@ class SlushInputController {
         }
     }
 
+    fun onTouchCancelled(pointer: Int, engine: SlushEngine) {
+        onTouchUp(pointer, engine)
+    }
+
     fun onKeyDown(keycode: Int, engine: SlushEngine): Boolean {
         val station = keyToStation(keycode)
         if (station < 0) return false

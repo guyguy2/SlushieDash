@@ -186,6 +186,40 @@ class RushAndCampaignModeTest {
         assertEquals(GamePhase.PLAYING, engine.phase)
     }
 
+    @Test
+    fun settingsToggleDuringShiftDoesNotCorruptDifficultyAndReturnToMenuRestoresRushPreset() {
+        val engine = SlushEngine(
+            initialProgress = PersistedProgress(
+                settings = SettingsData(lastDifficulty = RushDifficulty.DB_PRO),
+            ),
+            startInReady = true,
+        )
+        assertEquals(RushDifficulty.DB_PRO, engine.difficulty)
+
+        // Shift 1 uses CASUAL preset
+        engine.startShift(0)
+        assertEquals(RushDifficulty.CASUAL, engine.difficulty)
+        engine.skipCountdownForPlay()
+        engine.pauseGame()
+
+        // Toggling Settings mid-Shift must NOT overwrite active Shift difficulty with lastDifficulty (DB_PRO)
+        engine.updateSettings(engine.progress.settings.copy(soundEnabled = false))
+        assertEquals(RushDifficulty.CASUAL, engine.difficulty)
+        assertFalse(engine.progress.settings.soundEnabled)
+
+        // Same check for Endless Freeze (ARCADE preset)
+        engine.startEndless()
+        assertEquals(RushDifficulty.ARCADE, engine.difficulty)
+        engine.pauseGame()
+        engine.updateSettings(engine.progress.settings.copy(musicEnabled = false))
+        assertEquals(RushDifficulty.ARCADE, engine.difficulty)
+
+        // Returning to menu must restore saved Rush difficulty preset
+        engine.returnToMenu()
+        assertEquals(GamePhase.READY, engine.phase)
+        assertEquals(RushDifficulty.DB_PRO, engine.difficulty)
+    }
+
     private fun newPlayingWithOrders(): SlushEngine =
         SlushEngine(startInReady = true).apply {
             startRush(RushDifficulty.ARCADE)
