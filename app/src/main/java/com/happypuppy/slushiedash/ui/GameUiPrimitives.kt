@@ -29,24 +29,6 @@ object SlushUiPalette {
     val ACCENT_SUCCESS: Color = Color.valueOf("34D399")
 }
 
-data class HitRect(
-    var x: Float = 0f,
-    var y: Float = 0f,
-    var w: Float = 0f,
-    var h: Float = 0f,
-) {
-    fun set(nx: Float, ny: Float, nw: Float, nh: Float): HitRect {
-        x = nx
-        y = ny
-        w = nw
-        h = nh
-        return this
-    }
-
-    fun contains(px: Float, py: Float): Boolean =
-        px >= x && px <= x + w && py >= y && py <= y + h
-}
-
 object GameUiPrimitives {
     fun enableAlphaBlend() {
         Gdx.gl.glEnable(GL20.GL_BLEND)
@@ -119,7 +101,8 @@ object GameUiPrimitives {
         font.data.setScale(scale)
         font.color = color
         layout.setText(font, text)
-        font.draw(batch, layout, centerX - layout.width * 0.5f, centerY + layout.height * 0.5f)
+        val drawCenterY = SlushTypography.opticalCenterY(centerY, scale)
+        font.draw(batch, layout, centerX - layout.width * 0.5f, drawCenterY + layout.height * 0.5f)
     }
 
     fun drawLeftText(
@@ -135,7 +118,8 @@ object GameUiPrimitives {
         font.data.setScale(scale)
         font.color = color
         layout.setText(font, text)
-        font.draw(batch, layout, x, centerY + layout.height * 0.5f)
+        val drawCenterY = SlushTypography.opticalCenterY(centerY, scale)
+        font.draw(batch, layout, x, drawCenterY + layout.height * 0.5f)
     }
 
     fun drawRightText(
@@ -151,6 +135,7 @@ object GameUiPrimitives {
         font.data.setScale(scale)
         font.color = color
         layout.setText(font, text)
-        font.draw(batch, layout, rightX - layout.width, centerY + layout.height * 0.5f)
+        val drawCenterY = SlushTypography.opticalCenterY(centerY, scale)
+        font.draw(batch, layout, rightX - layout.width, drawCenterY + layout.height * 0.5f)
     }
 }

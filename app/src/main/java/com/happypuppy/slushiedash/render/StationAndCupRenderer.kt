@@ -12,6 +12,7 @@ import com.happypuppy.slushiedash.sim.SlushWorld
 import com.happypuppy.slushiedash.sim.StationSlot
 import com.happypuppy.slushiedash.sim.StationState
 import com.happypuppy.slushiedash.ui.GameUiPrimitives
+import com.happypuppy.slushiedash.ui.SlushTypography
 import com.happypuppy.slushiedash.ui.SlushUiPalette
 import kotlin.math.cos
 import kotlin.math.sin
@@ -389,7 +390,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                         "SWIRL->${destIdx + 1}",
                         cupCenterX,
                         cupY + cupH + 16f,
-                        scale = 0.36f,
+                        scale = SlushTypography.WORLD_BADGE,
                         color = SlushUiPalette.ACCENT_PRIMARY,
                     )
                 } else if (slot.underfillPulseTimer > 0f) {
@@ -400,7 +401,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                         "TOP OFF!",
                         cupCenterX,
                         cupY + cupH + 16f,
-                        scale = 0.38f,
+                        scale = SlushTypography.WORLD_ALERT,
                         color = SlushUiPalette.ACCENT_WARN,
                     )
                 } else if (order.isVip) {
@@ -411,7 +412,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                         "VIP 3X",
                         cupCenterX,
                         cupY + cupH + 26f,
-                        scale = 0.34f,
+                        scale = SlushTypography.WORLD_BADGE,
                         color = SlushUiPalette.ACCENT_WARN,
                     )
                 }
@@ -431,7 +432,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     "CLEANING!",
                     cx,
                     292f,
-                    scale = 0.38f,
+                    scale = SlushTypography.WORLD_ALERT,
                     color = SlushUiPalette.ACCENT_DANGER,
                 )
             } else if (slot.state == StationState.EMPTY_DRIP_WARN) {
@@ -442,7 +443,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     "NO CUP! RINSE",
                     cx,
                     224f,
-                    scale = 0.36f,
+                    scale = SlushTypography.WORLD_BADGE,
                     color = SlushUiPalette.ACCENT_WARN,
                 )
             } else if (slot.splashStunTimer > 0f) {
@@ -453,7 +454,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     "SPLASHED!",
                     cx,
                     240f,
-                    scale = 0.36f,
+                    scale = SlushTypography.WORLD_BADGE,
                     color = SlushUiPalette.ACCENT_DANGER,
                 )
             }
@@ -488,7 +489,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     slot.flavor.shortLabel,
                     cx,
                     28f,
-                    scale = 0.34f,
+                    scale = SlushTypography.WORLD_BADGE,
                     color = SlushUiPalette.TEXT_PRIMARY,
                 )
             } else {
@@ -499,7 +500,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
                     "${slot.stationIndex + 1}",
                     cx + 28f,
                     28f,
-                    scale = 0.34f,
+                    scale = SlushTypography.WORLD_BADGE,
                     color = SlushUiPalette.TEXT_SECONDARY,
                 )
             }
@@ -510,7 +511,7 @@ class StationAndCupRenderer(private val sprites: SlushSprites) {
             if (!pop.active) continue
             val alpha = (1f - (pop.age / pop.life) * 0.7f).coerceIn(0f, 1f)
             scratchColor.set(pop.color.r, pop.color.g, pop.color.b, alpha)
-            GameUiPrimitives.drawCenteredText(batch, font, layout, pop.text, pop.x, pop.y, scale = 0.44f, color = scratchColor)
+            GameUiPrimitives.drawCenteredText(batch, font, layout, pop.text, pop.x, pop.y, scale = SlushTypography.WORLD_POPUP, color = scratchColor)
         }
     }
 
